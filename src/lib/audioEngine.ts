@@ -98,18 +98,23 @@ export class AudioEngine {
 
 
   stopRecording(): Promise<Blob> {
-    return new Promise((resolve) => {
-      if (!this.mediaRecorder) throw new Error("Not recording");
-
-      this.mediaRecorder.onstop = () => {
-        const blob = new Blob(this.recordedChunks, { type: "audio/webm" });
-        this.mediaRecorder?.stream.getTracks().forEach((t) => t.stop());
+    return new Promise((resolve, reject) => {
+      const recorder = this.mediaRecorder;
+      if (!recorder) { reject(new Error("Not recording")); return; }
+      const mime = recorder.mimeType || "audio/webm";
+      recorder.onstop = () => {
+        const blob = new Blob(this.recordedChunks, { type: mime });
+        try { recorder.stream.getTracks().forEach((t) => t.stop()); } catch {}
+        this.mediaRecorder = null;
         resolve(blob);
       };
-
-      this.mediaRecorder.stop();
+      try {
+        if (recorder.state !== "inactive") recorder.stop();
+        else recorder.onstop?.(new Event("stop") as any);
+      } catch (e) { reject(e); }
     });
   }
+
 
   async decodeBlob(blob: Blob): Promise<AudioBuffer> {
     const ctx = this.getContext();
