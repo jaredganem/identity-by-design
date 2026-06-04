@@ -5,6 +5,8 @@ import { Mic, Square, Trash2, Play, Pause, Plus, GripVertical, BookmarkPlus, X, 
 import { audioEngine } from "@/lib/audioEngine";
 import { useToast } from "@/hooks/use-toast";
 import { saveAffirmationSync as saveAffirmation } from "@/lib/cloudStorage";
+import { autoSaveClipToLibrary, undoAutoSavedClip } from "@/lib/autoSaveClipToLibrary";
+import { ToastAction } from "@/components/ui/toast";
 import { AFFIRMATION_CATEGORIES } from "@/lib/affirmationPrompts";
 import { Button } from "@/components/ui/button";
 import LeadCaptureGate, { hasLeadCaptured } from "@/components/LeadCaptureGate";
