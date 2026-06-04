@@ -405,17 +405,7 @@ const AffirmationRecorder = ({
               <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
               Re-record
             </Button>
-            {savedSlots[currentSlot.id] ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled
-                className="border-green-500/30 text-green-500 cursor-default"
-              >
-                <Check className="w-3.5 h-3.5 mr-1.5" />
-                Saved ✓
-              </Button>
-            ) : !savingToLibrary ? (
+            {!savingToLibrary ? (
               <Button
                 variant="outline"
                 size="sm"
@@ -428,6 +418,25 @@ const AffirmationRecorder = ({
                   setSaveCategory(categoryInfo.category);
                   setSavingToLibrary(true);
                 }}
+                className={
+                  savedSlots[currentSlot.id]
+                    ? "border-green-500/30 text-green-500 hover:bg-green-500/10"
+                    : "border-primary/30 hover:bg-primary/10 text-primary hover:text-foreground"
+                }
+              >
+                {savedSlots[currentSlot.id] ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 mr-1.5" />
+                    Saved ✓ — Rename
+                  </>
+                ) : (
+                  <>
+                    <BookmarkPlus className="w-3.5 h-3.5 mr-1.5" />
+                    Save to Library
+                  </>
+                )}
+              </Button>
+
                 className="border-primary/30 hover:bg-primary/10 text-primary hover:text-foreground"
               >
                 <BookmarkPlus className="w-3.5 h-3.5 mr-1.5" />
