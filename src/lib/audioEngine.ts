@@ -14,35 +14,88 @@ export class AudioEngine {
   }
 
   async startRecording(): Promise<void> {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-        channelCount: 2,
-        sampleRate: 48000,
-      },
-    });
+    await this.prepareRecording();
+    this.beginRecording();
+  }
+
+  /**
+   * Acquire mic + construct MediaRecorder. MUST be called from a user-gesture
+   * handler (click/tap) — Chrome will block getUserMedia otherwise. Pair with
+   * beginRecording() once you actually want recording to start.
+   */
+  async prepareRecording(): Promise<void> {
+    // Release any leftover stream/recorder from a previous aborted prepare
+    if (this.mediaRecorder) {
+      try { this.mediaRecorder.stream.getTracks().forEach((t) => t.stop()); } catch {}
+      this.mediaRecorder = null;
+    }
+
+    if (!navigator?.mediaDevices?.getUserMedia) {
+      throw new Error("getUserMedia not available in this browser");
+    }
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 2,
+          sampleRate: 48000,
+        },
+      });
+    } catch (e: any) {
+      // Retry with minimal constraints — some Chrome setups reject the strict ones
+      console.log("[AudioEngine] strict getUserMedia failed, retrying minimal:", e?.name, e?.message);
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+
     this.recordedChunks = [];
 
-    // Prefer high-quality codec when available
     const mimeOptions = [
       "audio/webm;codecs=opus",
       "audio/webm",
       "audio/ogg;codecs=opus",
+      "audio/mp4",
     ];
-    const mimeType = mimeOptions.find((m) => MediaRecorder.isTypeSupported(m));
-    this.mediaRecorder = new MediaRecorder(stream, {
-      ...(mimeType ? { mimeType } : {}),
-      audioBitsPerSecond: 128000,
+    const mimeType = mimeOptions.find((m) => {
+      try { return MediaRecorder.isTypeSupported(m); } catch { return false; }
     });
 
-    this.mediaRecorder.ondataavailable = (e) => {
-      if (e.data.size > 0) this.recordedChunks.push(e.data);
-    };
+    try {
+      this.mediaRecorder = new MediaRecorder(stream, {
+        ...(mimeType ? { mimeType } : {}),
+        audioBitsPerSecond: 128000,
+      });
+    } catch (e) {
+      console.log("[AudioEngine] MediaRecorder construct failed, retrying defaults:", e);
+      this.mediaRecorder = new MediaRecorder(stream);
+    }
 
-    this.mediaRecorder.start();
+    this.mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) this.recordedChunks.push(e.data);
+    };
   }
+
+  beginRecording(): void {
+    if (!this.mediaRecorder) throw new Error("No prepared recording. Call prepareRecording() first.");
+    if (this.mediaRecorder.state === "inactive") {
+      this.mediaRecorder.start();
+    }
+  }
+
+  /** Release a prepared-but-not-started recorder (e.g. user cancelled the countdown). */
+  cancelPreparedRecording(): void {
+    if (!this.mediaRecorder) return;
+    try {
+      if (this.mediaRecorder.state !== "inactive") this.mediaRecorder.stop();
+    } catch {}
+    try { this.mediaRecorder.stream.getTracks().forEach((t) => t.stop()); } catch {}
+    this.mediaRecorder = null;
+    this.recordedChunks = [];
+  }
+
 
   stopRecording(): Promise<Blob> {
     return new Promise((resolve) => {
