@@ -4,7 +4,7 @@ import { motion, AnimatePresence, Reorder } from "framer-motion";
 import { Mic, Square, Trash2, Play, Pause, Plus, GripVertical, BookmarkPlus, X, Check, Sparkles, Loader2, Wand2 } from "lucide-react";
 import { audioEngine } from "@/lib/audioEngine";
 import { useToast } from "@/hooks/use-toast";
-import { saveAffirmationSync as saveAffirmation } from "@/lib/cloudStorage";
+import { saveAffirmationSync as saveAffirmation, updateAffirmationNameSync, moveAffirmationToCategorySync, deleteAffirmationSync } from "@/lib/cloudStorage";
 import { autoSaveClipToLibrary, undoAutoSavedClip } from "@/lib/autoSaveClipToLibrary";
 import { ToastAction } from "@/components/ui/toast";
 import { AFFIRMATION_CATEGORIES } from "@/lib/affirmationPrompts";
