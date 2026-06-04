@@ -100,10 +100,11 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     }
   };
 
-  const updateClips = (items: { id: number; blob: Blob; autoName?: string }[]) => {
+  const updateClips = (items: { id: number; blob: Blob; autoName?: string; savedToLibrary?: boolean }[]) => {
     setClipItems(items);
     onClipsChange(items.map((c) => c.blob));
   };
+
 
   const beginRecordingNow = useCallback(() => {
     try {
