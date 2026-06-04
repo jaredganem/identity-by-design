@@ -46,6 +46,7 @@ const AffirmationRecorder = ({
   const [showLeadCapture, setShowLeadCapture] = useState(false);
   const [spokenNames, setSpokenNames] = useState<Record<string, string>>({});
   const [savedSlots, setSavedSlots] = useState<Record<string, boolean>>({});
+  const [slotLibraryIds, setSlotLibraryIds] = useState<Record<string, string>>({});
   const [aiNaming, setAiNaming] = useState(false);
   const [aiCategorizing, setAiCategorizing] = useState(false);
   const [showPersonalize, setShowPersonalize] = useState(false);
