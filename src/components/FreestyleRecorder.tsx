@@ -408,23 +408,24 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
                     </button>
                     <button
                       onClick={() => {
-                        if (item.savedToLibrary) return;
                         if (!canSave(tier)) { setShowUpgradePrompt("tier1"); return; }
-                        setSavingId(savingId === item.id ? null : item.id);
+                        if (savingId === item.id) { setSavingId(null); return; }
+                        setSavingId(item.id);
                         setSaveName(item.autoName || `Clip ${i + 1}`);
                         setSaveCategory("Custom");
                       }}
                       className={`min-w-[44px] min-h-[44px] p-2 rounded-lg transition-colors flex items-center justify-center ${
-                        item.savedToLibrary
-                          ? "text-green-500 cursor-default"
-                          : savingId === item.id
+                        savingId === item.id
                           ? "text-primary bg-primary/10"
+                          : item.savedToLibrary
+                          ? "text-green-500 hover:bg-green-500/10"
                           : "text-muted-foreground hover:text-primary hover:bg-primary/10"
                       }`}
-                      title={item.savedToLibrary ? "Saved ✓" : "Save to Library"}
+                      title={item.savedToLibrary ? "Saved ✓ — tap to rename or recategorize" : "Save to Library"}
                     >
                       {item.savedToLibrary ? <Check className="w-4 h-4" /> : <BookmarkPlus className="w-4 h-4" />}
                     </button>
+
                     <button
                       onClick={() => handleDelete(item.id)}
                       className="min-w-[44px] min-h-[44px] p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center"
