@@ -139,7 +139,25 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
       import("@/lib/streakTracker").then(({ logActivity }) => logActivity("recording"));
       import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
       if (autoName) captureTranscript(autoName, { source: "freestyle" });
-      toast({ title: "Clip saved ✓", description: `${updated.length} clip${updated.length > 1 ? "s" : ""} total.` });
+      // Auto-save to Recordings Library + AI categorize in the background.
+      const { id: savedId } = autoSaveClipToLibrary({
+        blob,
+        autoName,
+        refineWithAI: true,
+      });
+      // Refresh library view shortly after, once AI refine has a chance to land.
+      setTimeout(() => onLibraryChanged?.(), 200);
+      setTimeout(() => onLibraryChanged?.(), 3500);
+      toast({
+        title: "Clip saved ✓",
+        description: `${updated.length} clip${updated.length > 1 ? "s" : ""} in this set · added to Library`,
+        action: (
+          <ToastAction altText="Undo save" onClick={() => { void undoAutoSavedClip(savedId); onLibraryChanged?.(); }}>
+            Undo
+          </ToastAction>
+        ),
+      });
+
     } else {
       // Acquire mic inside the user gesture so Chrome allows it after the countdown.
       try {
