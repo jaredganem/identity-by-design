@@ -4,7 +4,7 @@ import { motion, AnimatePresence, Reorder } from "framer-motion";
 import { Mic, Square, Trash2, Play, Pause, Plus, GripVertical, BookmarkPlus, X, Check, Sparkles, Loader2, Wand2 } from "lucide-react";
 import { audioEngine } from "@/lib/audioEngine";
 import { useToast } from "@/hooks/use-toast";
-import { saveAffirmationSync as saveAffirmation } from "@/lib/cloudStorage";
+import { saveAffirmationSync as saveAffirmation, updateAffirmationNameSync, moveAffirmationToCategorySync, deleteAffirmationSync } from "@/lib/cloudStorage";
 import { autoSaveClipToLibrary, undoAutoSavedClip } from "@/lib/autoSaveClipToLibrary";
 import { ToastAction } from "@/components/ui/toast";
 import { AFFIRMATION_CATEGORIES } from "@/lib/affirmationPrompts";
@@ -41,7 +41,7 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
   const [saveCategory, setSaveCategory] = useState("Custom");
   const [customCategoryName, setCustomCategoryName] = useState("");
   const nextId = useRef(0);
-  const [clipItems, setClipItems] = useState<{ id: number; blob: Blob; autoName?: string; savedToLibrary?: boolean }[]>([]);
+  const [clipItems, setClipItems] = useState<{ id: number; blob: Blob; autoName?: string; savedToLibrary?: boolean; libraryId?: string }[]>([]);
   const [showLeadCapture, setShowLeadCapture] = useState(false);
   const [aiNaming, setAiNaming] = useState(false);
   const [aiCategorizing, setAiCategorizing] = useState(false);
@@ -100,10 +100,11 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     }
   };
 
-  const updateClips = (items: { id: number; blob: Blob; autoName?: string; savedToLibrary?: boolean }[]) => {
+  const updateClips = (items: { id: number; blob: Blob; autoName?: string; savedToLibrary?: boolean; libraryId?: string }[]) => {
     setClipItems(items);
     onClipsChange(items.map((c) => c.blob));
   };
+
 
 
   const beginRecordingNow = useCallback(() => {
@@ -133,14 +134,6 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
       const autoName = speech.stop();
       const blob = await audioEngine.stopRecording();
       const localId = nextId.current++;
-      const newItem = { id: localId, blob, autoName, savedToLibrary: true };
-      const updated = [...clipItems, newItem];
-      updateClips(updated);
-      setIsRecording(false);
-      trackEvent("recording_completed", { mode: "freestyle", clip_count: updated.length });
-      import("@/lib/streakTracker").then(({ logActivity }) => logActivity("recording"));
-      import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
-      if (autoName) captureTranscript(autoName, { source: "freestyle" });
 
       // Auto-save to Recordings Library + AI categorize in the background.
       const { id: savedId } = autoSaveClipToLibrary({
@@ -149,8 +142,6 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
         refineWithAI: true,
         onSaved: () => onLibraryChanged?.(),
         onRefined: ({ name, category }) => {
-          // Patch the in-session clip label so the user sees the AI-derived name,
-          // and refresh the Library so the new category placement shows up.
           if (name) {
             setClipItems((prev) => prev.map((c) => (c.id === localId ? { ...c, autoName: name } : c)));
           }
@@ -160,6 +151,16 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
           }
         },
       });
+
+      const newItem = { id: localId, blob, autoName, savedToLibrary: true, libraryId: savedId };
+      const updated = [...clipItems, newItem];
+      updateClips(updated);
+      setIsRecording(false);
+      trackEvent("recording_completed", { mode: "freestyle", clip_count: updated.length });
+      import("@/lib/streakTracker").then(({ logActivity }) => logActivity("recording"));
+      import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
+      if (autoName) captureTranscript(autoName, { source: "freestyle" });
+
       toast({
         title: "Saved to Library ✓",
         description: autoName
@@ -221,20 +222,31 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     }, buffer.duration * 1000);
   };
 
-  const handleSaveToLibrary = async (item: { id: number; blob: Blob; autoName?: string }) => {
+  const handleSaveToLibrary = async (item: { id: number; blob: Blob; autoName?: string; libraryId?: string }) => {
     const name = saveName.trim() || item.autoName || `Clip ${item.id + 1}`;
     const finalCategory = saveCategory === "__custom_new__" ? (customCategoryName.trim() || "Custom") : saveCategory;
-    await saveAffirmation({
-      id: `freestyle-${item.id}-${Date.now()}`,
-      name,
-      text: name,
-      category: finalCategory,
-      blob: item.blob,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+
+    if (item.libraryId) {
+      // Already auto-saved — just update name + category on the existing entry.
+      try {
+        await updateAffirmationNameSync(item.libraryId, name);
+        await moveAffirmationToCategorySync(item.libraryId, finalCategory);
+      } catch (e) {
+        console.log("[FreestyleRecorder] update existing library entry failed", e);
+      }
+    } else {
+      // No library entry yet — create one (covers edge case if auto-save failed).
+      await saveAffirmation({
+        id: `freestyle-${item.id}-${Date.now()}`,
+        name,
+        text: name,
+        category: finalCategory,
+        blob: item.blob,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    }
     onLibraryChanged?.();
-    // Update the clip's displayed name and mark as saved so UI reflects it
     setClipItems((prev) =>
       prev.map((c) => (c.id === item.id ? { ...c, autoName: name, savedToLibrary: true } : c))
     );
@@ -243,8 +255,24 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     setSaveCategory("Custom");
     setCustomCategoryName("");
     trackEvent("saved_to_library", { mode: "freestyle", category: finalCategory });
-    toast({ title: "Saved to Library 📚", description: `"${name}" added to ${finalCategory}.` });
+    toast({ title: "Updated in Library 📚", description: `"${name}" → ${finalCategory}.` });
   };
+
+  const handleRemoveFromLibrary = async (item: { id: number; libraryId?: string }) => {
+    if (!item.libraryId) return;
+    try {
+      await deleteAffirmationSync(item.libraryId);
+    } catch (e) {
+      console.log("[FreestyleRecorder] remove from library failed", e);
+    }
+    setClipItems((prev) =>
+      prev.map((c) => (c.id === item.id ? { ...c, savedToLibrary: false, libraryId: undefined } : c))
+    );
+    setSavingId(null);
+    onLibraryChanged?.();
+    toast({ title: "Removed from Library", description: "This clip is still in your session — re-save anytime." });
+  };
+
 
   const handleStartOver = () => {
     setClipItems([]);
@@ -380,23 +408,24 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
                     </button>
                     <button
                       onClick={() => {
-                        if (item.savedToLibrary) return;
                         if (!canSave(tier)) { setShowUpgradePrompt("tier1"); return; }
-                        setSavingId(savingId === item.id ? null : item.id);
+                        if (savingId === item.id) { setSavingId(null); return; }
+                        setSavingId(item.id);
                         setSaveName(item.autoName || `Clip ${i + 1}`);
                         setSaveCategory("Custom");
                       }}
                       className={`min-w-[44px] min-h-[44px] p-2 rounded-lg transition-colors flex items-center justify-center ${
-                        item.savedToLibrary
-                          ? "text-green-500 cursor-default"
-                          : savingId === item.id
+                        savingId === item.id
                           ? "text-primary bg-primary/10"
+                          : item.savedToLibrary
+                          ? "text-green-500 hover:bg-green-500/10"
                           : "text-muted-foreground hover:text-primary hover:bg-primary/10"
                       }`}
-                      title={item.savedToLibrary ? "Saved ✓" : "Save to Library"}
+                      title={item.savedToLibrary ? "Saved ✓ — tap to rename or recategorize" : "Save to Library"}
                     >
                       {item.savedToLibrary ? <Check className="w-4 h-4" /> : <BookmarkPlus className="w-4 h-4" />}
                     </button>
+
                     <button
                       onClick={() => handleDelete(item.id)}
                       className="min-w-[44px] min-h-[44px] p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center"
@@ -478,14 +507,14 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
                               />
                             )}
                           </div>
-                          <div className="flex gap-2 pt-1">
+                          <div className="flex flex-wrap gap-2 pt-1">
                             <Button
                               size="sm"
                               onClick={() => handleSaveToLibrary(item)}
                               className="bg-primary text-primary-foreground h-8"
                             >
                               <Check className="w-3.5 h-3.5 mr-1" />
-                              Save
+                              {item.savedToLibrary ? "Update" : "Save"}
                             </Button>
                             <Button
                               variant="ghost"
@@ -496,7 +525,19 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
                               <X className="w-3.5 h-3.5 mr-1" />
                               Cancel
                             </Button>
+                            {item.savedToLibrary && item.libraryId && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleRemoveFromLibrary(item)}
+                                className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10 ml-auto"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 mr-1" />
+                                Remove from Library
+                              </Button>
+                            )}
                           </div>
+
                         </div>
                       </motion.div>
                     )}
