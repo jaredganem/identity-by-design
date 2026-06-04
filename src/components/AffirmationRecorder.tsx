@@ -7,6 +7,7 @@ import { AFFIRMATION_CATEGORIES, getAllSlots } from "@/lib/affirmationPrompts";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { saveAffirmationSync as saveAffirmation } from "@/lib/cloudStorage";
+import { saveAffirmationSync as saveAffirmation, updateAffirmationNameSync, moveAffirmationToCategorySync, deleteAffirmationSync } from "@/lib/cloudStorage";
 import { autoSaveClipToLibrary, undoAutoSavedClip } from "@/lib/autoSaveClipToLibrary";
 import { ToastAction } from "@/components/ui/toast";
 import LeadCaptureGate, { hasLeadCaptured } from "@/components/LeadCaptureGate";
