@@ -503,33 +503,46 @@ const AffirmationRecorder = ({
                     />
                   )}
                 </div>
-                <div className="flex gap-2 pt-1">
+                <div className="flex flex-wrap gap-2 pt-1">
                   <Button
                     size="sm"
                     onClick={async () => {
                       const finalCategory = saveCategory === "__custom_new__" ? (customCategoryName.trim() || "Custom") : saveCategory;
                       const savedName = libraryName || displayText.slice(0, 40);
-                      await saveAffirmation({
-                        id: `${currentSlot.id}-${Date.now()}`,
-                        name: savedName,
-                        text: displayText,
-                        category: finalCategory,
-                        blob: recordings[currentSlot.id],
-                        createdAt: Date.now(),
-                        updatedAt: Date.now(),
-                      });
+                      const existingLibId = slotLibraryIds[currentSlot.id];
+                      if (existingLibId) {
+                        // Update the auto-saved library entry in place — no duplicate.
+                        try {
+                          await updateAffirmationNameSync(existingLibId, savedName);
+                          await moveAffirmationToCategorySync(existingLibId, finalCategory);
+                        } catch (e) {
+                          console.log("[AffirmationRecorder] update existing library entry failed", e);
+                        }
+                      } else {
+                        const newId = `${currentSlot.id}-${Date.now()}`;
+                        await saveAffirmation({
+                          id: newId,
+                          name: savedName,
+                          text: displayText,
+                          category: finalCategory,
+                          blob: recordings[currentSlot.id],
+                          createdAt: Date.now(),
+                          updatedAt: Date.now(),
+                        });
+                        setSlotLibraryIds((prev) => ({ ...prev, [currentSlot.id]: newId }));
+                      }
                       onLibraryChanged?.();
                       setSpokenNames((prev) => ({ ...prev, [currentSlot.id]: savedName }));
                       setSavedSlots((prev) => ({ ...prev, [currentSlot.id]: true }));
                       setSavingToLibrary(false);
                       setCustomCategoryName("");
                       trackEvent("saved_to_library", { mode: "guided", category: finalCategory });
-                      toast({ title: "Saved to Library 📚", description: `"${savedName}" added to ${finalCategory}.` });
+                      toast({ title: "Updated in Library 📚", description: `"${savedName}" → ${finalCategory}.` });
                     }}
                     className="bg-primary text-primary-foreground h-8"
                   >
                     <Check className="w-3.5 h-3.5 mr-1" />
-                    Save
+                    {slotLibraryIds[currentSlot.id] ? "Update" : "Save"}
                   </Button>
                   <Button
                     variant="ghost"
@@ -540,7 +553,27 @@ const AffirmationRecorder = ({
                     <X className="w-3.5 h-3.5 mr-1" />
                     Cancel
                   </Button>
+                  {slotLibraryIds[currentSlot.id] && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={async () => {
+                        const libId = slotLibraryIds[currentSlot.id];
+                        try { await deleteAffirmationSync(libId); } catch (e) { console.log("[AffirmationRecorder] remove failed", e); }
+                        setSlotLibraryIds((prev) => { const n = { ...prev }; delete n[currentSlot.id]; return n; });
+                        setSavedSlots((prev) => { const n = { ...prev }; delete n[currentSlot.id]; return n; });
+                        setSavingToLibrary(false);
+                        onLibraryChanged?.();
+                        toast({ title: "Removed from Library", description: "Recording is still in this session." });
+                      }}
+                      className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10 ml-auto"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                      Remove from Library
+                    </Button>
+                  )}
                 </div>
+
               </div>
             )}
           </div>
