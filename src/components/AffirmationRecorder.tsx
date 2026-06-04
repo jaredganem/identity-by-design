@@ -321,8 +321,9 @@ const AffirmationRecorder = ({
           {showCountdown ? (
             <RecordingCountdown
               key="countdown"
-              onComplete={() => { setShowCountdown(false); startRecordingNow(); }}
-              onCancel={() => setShowCountdown(false)}
+              onComplete={() => { setShowCountdown(false); beginRecordingNow(); }}
+              onCancel={() => { setShowCountdown(false); audioEngine.cancelPreparedRecording(); }}
+
             />
           ) : hasRecording && !isRecording ? (
             <div key="done" className="flex items-center gap-4">
