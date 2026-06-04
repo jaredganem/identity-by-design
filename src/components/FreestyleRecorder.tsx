@@ -507,14 +507,14 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
                               />
                             )}
                           </div>
-                          <div className="flex gap-2 pt-1">
+                          <div className="flex flex-wrap gap-2 pt-1">
                             <Button
                               size="sm"
                               onClick={() => handleSaveToLibrary(item)}
                               className="bg-primary text-primary-foreground h-8"
                             >
                               <Check className="w-3.5 h-3.5 mr-1" />
-                              Save
+                              {item.savedToLibrary ? "Update" : "Save"}
                             </Button>
                             <Button
                               variant="ghost"
@@ -525,7 +525,19 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
                               <X className="w-3.5 h-3.5 mr-1" />
                               Cancel
                             </Button>
+                            {item.savedToLibrary && item.libraryId && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleRemoveFromLibrary(item)}
+                                className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10 ml-auto"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 mr-1" />
+                                Remove from Library
+                              </Button>
+                            )}
                           </div>
+
                         </div>
                       </motion.div>
                     )}
