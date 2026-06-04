@@ -44,7 +44,12 @@ export interface AutoSaveOptions {
   category?: string;
   /** When true, call the transcribe-clip edge function to refine name/category. */
   refineWithAI?: boolean;
+  /** Notified once the initial save completes (always fires, even without AI). */
+  onSaved?: (id: string) => void;
+  /** Notified once AI-derived name/category lands. Only fires when refineWithAI=true. */
+  onRefined?: (data: { name?: string; category?: string }) => void;
 }
+
 
 export interface AutoSaveResult {
   id: string;
@@ -76,6 +81,7 @@ export function autoSaveClipToLibrary(opts: AutoSaveOptions): AutoSaveResult {
         createdAt: now,
         updatedAt: now,
       });
+      opts.onSaved?.(id);
     } catch (e) {
       console.log("[autoSaveClipToLibrary] initial save failed", e);
       return;
@@ -93,6 +99,7 @@ export function autoSaveClipToLibrary(opts: AutoSaveOptions): AutoSaveResult {
 
       const aiName: string | undefined = data?.name;
       const aiCategory: string | undefined = data?.category;
+      console.log("[autoSaveClipToLibrary] AI refined", { aiName, aiCategory });
 
       if (aiName && aiName.trim() && aiName !== initialName) {
         try { await updateAffirmationNameSync(id, aiName.trim()); } catch (e) {
@@ -104,10 +111,12 @@ export function autoSaveClipToLibrary(opts: AutoSaveOptions): AutoSaveResult {
           console.log("[autoSaveClipToLibrary] AI recategorize failed", e);
         }
       }
+      opts.onRefined?.({ name: aiName, category: aiCategory });
     } catch (e) {
       console.log("[autoSaveClipToLibrary] AI refine failed (silent)", e);
     }
   })();
+
 
   return { id };
 }

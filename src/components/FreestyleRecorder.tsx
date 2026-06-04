@@ -100,10 +100,11 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     }
   };
 
-  const updateClips = (items: { id: number; blob: Blob; autoName?: string }[]) => {
+  const updateClips = (items: { id: number; blob: Blob; autoName?: string; savedToLibrary?: boolean }[]) => {
     setClipItems(items);
     onClipsChange(items.map((c) => c.blob));
   };
+
 
   const beginRecordingNow = useCallback(() => {
     try {
@@ -131,7 +132,8 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     if (isRecording) {
       const autoName = speech.stop();
       const blob = await audioEngine.stopRecording();
-      const newItem = { id: nextId.current++, blob, autoName };
+      const localId = nextId.current++;
+      const newItem = { id: localId, blob, autoName, savedToLibrary: true };
       const updated = [...clipItems, newItem];
       updateClips(updated);
       setIsRecording(false);
@@ -139,24 +141,38 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
       import("@/lib/streakTracker").then(({ logActivity }) => logActivity("recording"));
       import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
       if (autoName) captureTranscript(autoName, { source: "freestyle" });
+
       // Auto-save to Recordings Library + AI categorize in the background.
       const { id: savedId } = autoSaveClipToLibrary({
         blob,
         autoName,
         refineWithAI: true,
+        onSaved: () => onLibraryChanged?.(),
+        onRefined: ({ name, category }) => {
+          // Patch the in-session clip label so the user sees the AI-derived name,
+          // and refresh the Library so the new category placement shows up.
+          if (name) {
+            setClipItems((prev) => prev.map((c) => (c.id === localId ? { ...c, autoName: name } : c)));
+          }
+          onLibraryChanged?.();
+          if (category) {
+            toast({ title: "AI categorized", description: `Filed under "${category}".` });
+          }
+        },
       });
-      // Refresh library view shortly after, once AI refine has a chance to land.
-      setTimeout(() => onLibraryChanged?.(), 200);
-      setTimeout(() => onLibraryChanged?.(), 3500);
       toast({
-        title: "Clip saved ✓",
-        description: `${updated.length} clip${updated.length > 1 ? "s" : ""} in this set · added to Library`,
+        title: "Saved to Library ✓",
+        description: autoName
+          ? `Heard: "${autoName}" — AI is naming + categorizing it now.`
+          : `AI is transcribing + categorizing in the background.`,
         action: (
           <ToastAction altText="Undo save" onClick={() => { void undoAutoSavedClip(savedId); onLibraryChanged?.(); }}>
             Undo
           </ToastAction>
         ),
       });
+
+
 
     } else {
       // Acquire mic inside the user gesture so Chrome allows it after the countdown.
