@@ -159,8 +159,26 @@ const AffirmationRecorder = ({
       // Log streak + challenge activity
       import("@/lib/streakTracker").then(({ logActivity }) => logActivity("recording"));
       import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
-      toast({ title: "Recorded ✓", description: `Affirmation ${currentIndex + 1} of ${allSlots.length} saved.` });
+      // Auto-save to Recordings Library in the background. Guided flow knows
+      // its category already, so no AI call needed — instant, non-blocking.
+      const { id: savedId } = autoSaveClipToLibrary({
+        blob,
+        autoName,
+        category: categoryInfo.category,
+        refineWithAI: false,
+      });
+      onLibraryChanged?.();
+      toast({
+        title: "Recorded ✓",
+        description: `Saved to Library as ${categoryInfo.category}.`,
+        action: (
+          <ToastAction altText="Undo save" onClick={() => { void undoAutoSavedClip(savedId); onLibraryChanged?.(); }}>
+            Undo
+          </ToastAction>
+        ),
+      });
     } else {
+
       // Acquire mic RIGHT NOW (still inside the user gesture) so Chrome doesn't
       // block getUserMedia after the countdown delay.
       try {
