@@ -222,20 +222,31 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     }, buffer.duration * 1000);
   };
 
-  const handleSaveToLibrary = async (item: { id: number; blob: Blob; autoName?: string }) => {
+  const handleSaveToLibrary = async (item: { id: number; blob: Blob; autoName?: string; libraryId?: string }) => {
     const name = saveName.trim() || item.autoName || `Clip ${item.id + 1}`;
     const finalCategory = saveCategory === "__custom_new__" ? (customCategoryName.trim() || "Custom") : saveCategory;
-    await saveAffirmation({
-      id: `freestyle-${item.id}-${Date.now()}`,
-      name,
-      text: name,
-      category: finalCategory,
-      blob: item.blob,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+
+    if (item.libraryId) {
+      // Already auto-saved — just update name + category on the existing entry.
+      try {
+        await updateAffirmationNameSync(item.libraryId, name);
+        await moveAffirmationToCategorySync(item.libraryId, finalCategory);
+      } catch (e) {
+        console.log("[FreestyleRecorder] update existing library entry failed", e);
+      }
+    } else {
+      // No library entry yet — create one (covers edge case if auto-save failed).
+      await saveAffirmation({
+        id: `freestyle-${item.id}-${Date.now()}`,
+        name,
+        text: name,
+        category: finalCategory,
+        blob: item.blob,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    }
     onLibraryChanged?.();
-    // Update the clip's displayed name and mark as saved so UI reflects it
     setClipItems((prev) =>
       prev.map((c) => (c.id === item.id ? { ...c, autoName: name, savedToLibrary: true } : c))
     );
@@ -244,8 +255,24 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     setSaveCategory("Custom");
     setCustomCategoryName("");
     trackEvent("saved_to_library", { mode: "freestyle", category: finalCategory });
-    toast({ title: "Saved to Library 📚", description: `"${name}" added to ${finalCategory}.` });
+    toast({ title: "Updated in Library 📚", description: `"${name}" → ${finalCategory}.` });
   };
+
+  const handleRemoveFromLibrary = async (item: { id: number; libraryId?: string }) => {
+    if (!item.libraryId) return;
+    try {
+      await deleteAffirmationSync(item.libraryId);
+    } catch (e) {
+      console.log("[FreestyleRecorder] remove from library failed", e);
+    }
+    setClipItems((prev) =>
+      prev.map((c) => (c.id === item.id ? { ...c, savedToLibrary: false, libraryId: undefined } : c))
+    );
+    setSavingId(null);
+    onLibraryChanged?.();
+    toast({ title: "Removed from Library", description: "This clip is still in your session — re-save anytime." });
+  };
+
 
   const handleStartOver = () => {
     setClipItems([]);
