@@ -134,14 +134,6 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
       const autoName = speech.stop();
       const blob = await audioEngine.stopRecording();
       const localId = nextId.current++;
-      const newItem = { id: localId, blob, autoName, savedToLibrary: true };
-      const updated = [...clipItems, newItem];
-      updateClips(updated);
-      setIsRecording(false);
-      trackEvent("recording_completed", { mode: "freestyle", clip_count: updated.length });
-      import("@/lib/streakTracker").then(({ logActivity }) => logActivity("recording"));
-      import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
-      if (autoName) captureTranscript(autoName, { source: "freestyle" });
 
       // Auto-save to Recordings Library + AI categorize in the background.
       const { id: savedId } = autoSaveClipToLibrary({
@@ -150,8 +142,6 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
         refineWithAI: true,
         onSaved: () => onLibraryChanged?.(),
         onRefined: ({ name, category }) => {
-          // Patch the in-session clip label so the user sees the AI-derived name,
-          // and refresh the Library so the new category placement shows up.
           if (name) {
             setClipItems((prev) => prev.map((c) => (c.id === localId ? { ...c, autoName: name } : c)));
           }
@@ -161,6 +151,16 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
           }
         },
       });
+
+      const newItem = { id: localId, blob, autoName, savedToLibrary: true, libraryId: savedId };
+      const updated = [...clipItems, newItem];
+      updateClips(updated);
+      setIsRecording(false);
+      trackEvent("recording_completed", { mode: "freestyle", clip_count: updated.length });
+      import("@/lib/streakTracker").then(({ logActivity }) => logActivity("recording"));
+      import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
+      if (autoName) captureTranscript(autoName, { source: "freestyle" });
+
       toast({
         title: "Saved to Library ✓",
         description: autoName
