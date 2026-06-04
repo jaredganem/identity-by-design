@@ -436,13 +436,8 @@ const AffirmationRecorder = ({
                   </>
                 )}
               </Button>
-
-                className="border-primary/30 hover:bg-primary/10 text-primary hover:text-foreground"
-              >
-                <BookmarkPlus className="w-3.5 h-3.5 mr-1.5" />
-                Save to Library
-              </Button>
             ) : (
+
               <div className="w-full space-y-2 p-3 rounded-xl bg-secondary/50 border border-border">
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between">
