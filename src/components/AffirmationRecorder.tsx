@@ -121,14 +121,15 @@ const AffirmationRecorder = ({
     count += cat.slots.length;
   }
 
-  const startRecordingNow = useCallback(async () => {
+  const beginRecordingNow = useCallback(() => {
     try {
-      await audioEngine.startRecording();
+      audioEngine.beginRecording();
       speech.start();
       setIsRecording(true);
       trackEvent("recording_started", { mode: "guided" });
-    } catch {
-      toast({ variant: "destructive", title: "Microphone needed", description: "Please allow microphone access." });
+    } catch (e: any) {
+      console.log("[AffirmationRecorder] beginRecording failed:", e?.name, e?.message);
+      toast({ variant: "destructive", title: "Couldn't start recording", description: "Please try again." });
     }
   }, [toast]);
 
@@ -158,9 +159,27 @@ const AffirmationRecorder = ({
       import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
       toast({ title: "Recorded ✓", description: `Affirmation ${currentIndex + 1} of ${allSlots.length} saved.` });
     } else {
-      setShowCountdown(true);
+      // Acquire mic RIGHT NOW (still inside the user gesture) so Chrome doesn't
+      // block getUserMedia after the countdown delay.
+      try {
+        await audioEngine.prepareRecording();
+        setShowCountdown(true);
+      } catch (e: any) {
+        console.log("[AffirmationRecorder] prepareRecording failed:", e?.name, e?.message);
+        const name = e?.name || "";
+        const msg =
+          name === "NotAllowedError" || name === "SecurityError"
+            ? "Microphone access was blocked. Click the 🔒 icon in your address bar and allow microphone, then try again."
+            : name === "NotFoundError"
+            ? "No microphone detected. Plug one in or check your system settings."
+            : name === "NotReadableError"
+            ? "Your microphone is in use by another app. Close it and try again."
+            : "Couldn't access your microphone. Please try again.";
+        toast({ variant: "destructive", title: "Microphone needed", description: msg });
+      }
     }
   }, [isRecording, currentSlot.id, recordings, onRecordingsChange, currentIndex, allSlots.length, toast, tier]);
+
 
   const handleReRecord = async () => {
     const updated = { ...recordings };
@@ -302,8 +321,9 @@ const AffirmationRecorder = ({
           {showCountdown ? (
             <RecordingCountdown
               key="countdown"
-              onComplete={() => { setShowCountdown(false); startRecordingNow(); }}
-              onCancel={() => setShowCountdown(false)}
+              onComplete={() => { setShowCountdown(false); beginRecordingNow(); }}
+              onCancel={() => { setShowCountdown(false); audioEngine.cancelPreparedRecording(); }}
+
             />
           ) : hasRecording && !isRecording ? (
             <div key="done" className="flex items-center gap-4">

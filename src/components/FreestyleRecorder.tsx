@@ -103,14 +103,15 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     onClipsChange(items.map((c) => c.blob));
   };
 
-  const startRecordingNow = useCallback(async () => {
+  const beginRecordingNow = useCallback(() => {
     try {
-      await audioEngine.startRecording();
+      audioEngine.beginRecording();
       speech.start();
       setIsRecording(true);
       trackEvent("recording_started", { mode: "freestyle" });
-    } catch {
-      toast({ variant: "destructive", title: "Microphone needed", description: "Please allow microphone access." });
+    } catch (e: any) {
+      console.log("[FreestyleRecorder] beginRecording failed:", e?.name, e?.message);
+      toast({ variant: "destructive", title: "Couldn't start recording", description: "Please try again." });
     }
   }, [toast]);
 
@@ -138,9 +139,26 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
       if (autoName) captureTranscript(autoName, { source: "freestyle" });
       toast({ title: "Clip saved ✓", description: `${updated.length} clip${updated.length > 1 ? "s" : ""} total.` });
     } else {
-      setShowCountdown(true);
+      // Acquire mic inside the user gesture so Chrome allows it after the countdown.
+      try {
+        await audioEngine.prepareRecording();
+        setShowCountdown(true);
+      } catch (e: any) {
+        console.log("[FreestyleRecorder] prepareRecording failed:", e?.name, e?.message);
+        const name = e?.name || "";
+        const msg =
+          name === "NotAllowedError" || name === "SecurityError"
+            ? "Microphone access was blocked. Click the 🔒 icon in your address bar and allow microphone, then try again."
+            : name === "NotFoundError"
+            ? "No microphone detected. Plug one in or check your system settings."
+            : name === "NotReadableError"
+            ? "Your microphone is in use by another app. Close it and try again."
+            : "Couldn't access your microphone. Please try again.";
+        toast({ variant: "destructive", title: "Microphone needed", description: msg });
+      }
     }
   }, [isRecording, clipItems, toast, tier]);
+
 
   const handleDelete = (id: number) => {
     updateClips(clipItems.filter((c) => c.id !== id));
@@ -460,8 +478,9 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
           {showCountdown ? (
             <RecordingCountdown
               key="countdown"
-              onComplete={() => { setShowCountdown(false); startRecordingNow(); }}
-              onCancel={() => setShowCountdown(false)}
+              onComplete={() => { setShowCountdown(false); beginRecordingNow(); }}
+              onCancel={() => { setShowCountdown(false); audioEngine.cancelPreparedRecording(); }}
+
             />
           ) : (
             <motion.button
