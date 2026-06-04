@@ -162,22 +162,34 @@ const AffirmationRecorder = ({
       import("@/lib/challengeTracker").then(({ logChallengeDay }) => logChallengeDay());
       // Auto-save to Recordings Library in the background. Guided flow knows
       // its category already, so no AI call needed — instant, non-blocking.
+      const slotId = currentSlot.id;
+      // If this slot was already auto-saved earlier (re-record), drop the previous entry first.
+      const previousLibId = slotLibraryIds[slotId];
+      if (previousLibId) { void deleteAffirmationSync(previousLibId).catch(() => {}); }
       const { id: savedId } = autoSaveClipToLibrary({
         blob,
         autoName,
         category: categoryInfo.category,
         refineWithAI: false,
       });
+      setSlotLibraryIds((prev) => ({ ...prev, [slotId]: savedId }));
+      setSavedSlots((prev) => ({ ...prev, [slotId]: true }));
       onLibraryChanged?.();
       toast({
         title: "Recorded ✓",
-        description: `Saved to Library as ${categoryInfo.category}.`,
+        description: `Saved to Library as ${categoryInfo.category}. Tap "Rename / Recategorize" below to customize.`,
         action: (
-          <ToastAction altText="Undo save" onClick={() => { void undoAutoSavedClip(savedId); onLibraryChanged?.(); }}>
+          <ToastAction altText="Undo save" onClick={() => {
+            void undoAutoSavedClip(savedId);
+            setSlotLibraryIds((prev) => { const n = { ...prev }; delete n[slotId]; return n; });
+            setSavedSlots((prev) => { const n = { ...prev }; delete n[slotId]; return n; });
+            onLibraryChanged?.();
+          }}>
             Undo
           </ToastAction>
         ),
       });
+
     } else {
 
       // Acquire mic RIGHT NOW (still inside the user gesture) so Chrome doesn't
