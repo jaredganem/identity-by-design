@@ -478,8 +478,9 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
           {showCountdown ? (
             <RecordingCountdown
               key="countdown"
-              onComplete={() => { setShowCountdown(false); startRecordingNow(); }}
-              onCancel={() => setShowCountdown(false)}
+              onComplete={() => { setShowCountdown(false); beginRecordingNow(); }}
+              onCancel={() => { setShowCountdown(false); audioEngine.cancelPreparedRecording(); }}
+
             />
           ) : (
             <motion.button
