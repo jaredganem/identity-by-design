@@ -44,7 +44,12 @@ export interface AutoSaveOptions {
   category?: string;
   /** When true, call the transcribe-clip edge function to refine name/category. */
   refineWithAI?: boolean;
+  /** Notified once the initial save completes (always fires, even without AI). */
+  onSaved?: (id: string) => void;
+  /** Notified once AI-derived name/category lands. Only fires when refineWithAI=true. */
+  onRefined?: (data: { name?: string; category?: string }) => void;
 }
+
 
 export interface AutoSaveResult {
   id: string;
