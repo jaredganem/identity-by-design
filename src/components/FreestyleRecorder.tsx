@@ -328,7 +328,7 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
       )}
 
       {/* Generated affirmations as recording prompts */}
-      {deepDiveComplete && Object.keys(generatedAffirmations).length > 0 && clipItems.length === 0 && (() => {
+      {Object.keys(generatedAffirmations).length > 0 && (() => {
         const entries = Object.entries(generatedAffirmations);
         const total = entries.length;
         const [key, text] = entries[scriptIndex] || [];
@@ -344,19 +344,24 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
                 <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= scriptIndex ? "bg-primary" : "bg-muted"}`} />
               ))}
             </div>
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={scriptIndex}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                className="text-sm text-foreground italic py-2"
-              >
-                "{text}"
-              </motion.p>
-            </AnimatePresence>
+            <div className="max-h-80 overflow-y-auto divide-y divide-border/50 border-y border-border/50">
+              {entries.map(([entryKey, affirmation], index) => (
+                <Button
+                  key={entryKey}
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setScriptIndex(index)}
+                  className={`h-auto min-h-[44px] w-full justify-start rounded-none px-2 py-3 text-left text-sm normal-case tracking-normal whitespace-normal ${
+                    index === scriptIndex ? "bg-primary/10 text-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  <span className="mr-3 shrink-0 text-xs text-primary">{index + 1}</span>
+                  <span className="italic">“{affirmation}”</span>
+                </Button>
+              ))}
+            </div>
             <p className="text-xs text-muted-foreground normal-case tracking-normal">
-              Read this aloud as you record your clip below ↓
+              Affirmation {scriptIndex + 1} is selected. Read it aloud as you record below ↓
             </p>
             <div className="flex gap-2">
               <Button
