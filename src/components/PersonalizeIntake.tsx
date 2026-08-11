@@ -165,8 +165,11 @@ const PersonalizeIntake = ({
         if (onCustomTextsChange) {
           onCustomTextsChange({ ...customTexts, ...affirmations });
         }
-        if (onAdvancedResults && mode === "advanced") {
-          onAdvancedResults(advancedAnswers, affirmations);
+        if (onAdvancedResults) {
+          onAdvancedResults(
+            mode === "advanced" ? advancedAnswers : { outcomes: simpleGoal.trim() },
+            affirmations
+          );
         }
         Object.values(affirmations).forEach((text) => captureTranscript(text, { source: "ai_generated" }));
         onPersonalized();
