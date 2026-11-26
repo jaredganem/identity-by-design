@@ -129,8 +129,13 @@ const LeadCaptureGate = ({ open, onClose, onSuccess }: LeadCaptureGateProps) => 
     if (!sentTo || cooldown > 0) return;
     setResendMsg("");
     const res = await sendSignInLink(sentTo, firstName.trim());
+    if (res.error) {
+      // No cooldown on failure — let the user retry immediately.
+      setResendMsg("Couldn't resend right now. Try again shortly.");
+      return;
+    }
     setCooldown(60);
-    setResendMsg(res.error ? "Couldn't resend right now. Try again shortly." : "Link sent again.");
+    setResendMsg("Link sent again.");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -157,7 +162,12 @@ const LeadCaptureGate = ({ open, onClose, onSuccess }: LeadCaptureGateProps) => 
       onSuccess();
       return;
     }
-    if (res.error) console.warn("[Lead] sign-in link failed:", res.error);
+    if (res.error) {
+      // The sign-in link was NOT sent — keep the form visible so the user can retry.
+      console.warn("[Lead] sign-in link failed:", res.error);
+      setError("We couldn't send your sign-in link right now. Please check the email address and try again.");
+      return;
+    }
     setSentTo(trimmedEmail);
     setCooldown(60);
   };
@@ -310,7 +320,16 @@ const LeadCaptureGate = ({ open, onClose, onSuccess }: LeadCaptureGateProps) => 
               )}
 
               {error && (
-                <p className="text-xs text-destructive">{error}</p>
+                <div className="space-y-2">
+                  <p className="text-xs text-destructive">{error}</p>
+                  <button
+                    type="button"
+                    onClick={onSuccess}
+                    className="text-xs text-muted-foreground hover:text-primary transition-colors underline underline-offset-2"
+                  >
+                    Continue without saving to the cloud
+                  </button>
+                </div>
               )}
 
               <Button
