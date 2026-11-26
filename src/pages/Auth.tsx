@@ -31,8 +31,38 @@ const Auth = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  const NEUTRAL = "If an account exists for that email, a reset link is on its way.";
+  const validEmail = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  const handleForgot = async () => {
+    if (!validEmail()) {
+      toast({ title: "Enter your email", description: "Type your email above first.", variant: "destructive" });
+      return;
+    }
+    await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    toast({ title: "Check your email", description: NEUTRAL });
+  };
+
+  const handleMagicLink = async () => {
+    if (!validEmail()) {
+      toast({ title: "Enter your email", description: "Type your email above first.", variant: "destructive" });
+      return;
+    }
+    await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+    });
+    toast({ title: "Check your email", description: "If an account exists for that email, a sign-in link is on its way." });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isLogin && password.length < 10) {
+      toast({ title: "Password too short", description: "Use at least 10 characters.", variant: "destructive" });
+      return;
+    }
     setLoading(true);
 
     try {
@@ -102,9 +132,12 @@ const Auth = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            minLength={6}
+            minLength={isLogin ? undefined : 10}
             className="bg-card border-border text-foreground placeholder:text-muted-foreground"
           />
+          {!isLogin && (
+            <p className="text-xs text-muted-foreground normal-case tracking-normal -mt-2">At least 10 characters</p>
+          )}
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
@@ -115,6 +148,17 @@ const Auth = () => {
             {loading ? "..." : isLogin ? "Sign In" : "Create Account"}
           </motion.button>
         </form>
+
+        {isLogin && (
+          <div className="flex flex-col items-center gap-2 mt-4 text-xs normal-case tracking-normal">
+            <button type="button" onClick={handleForgot} className="text-muted-foreground hover:text-primary transition-colors">
+              Forgot password?
+            </button>
+            <button type="button" onClick={handleMagicLink} className="text-muted-foreground hover:text-primary transition-colors">
+              Email me a sign-in link instead
+            </button>
+          </div>
+        )}
 
         <p className="text-center text-sm text-muted-foreground mt-6 normal-case tracking-normal">
           {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}

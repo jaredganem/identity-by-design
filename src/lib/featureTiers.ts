@@ -261,33 +261,6 @@ export const FEATURE_TIERS: FeatureDefinition[] = [
 // ─── Helper for future gating ────────────────────────────
 const TIER_RANK: Record<FeatureTier, number> = { free: 0, pro: 1, elite: 2 };
 
-/**
- * Promo-tier → max unlocked FeatureTier mapping.
- * Trial codes grant real access during the trial window.
- */
-export const PROMO_TIER_MAP: Record<string, FeatureTier> = {
-  vip: "elite",
-  founders_vip: "elite",
-  vip_all: "elite",
-  vip_mid: "pro",
-  vip_basic: "free",
-  "3mo_free": "pro",         // 3-month Pro trial
-  "6mo_free": "elite",       // 6-month Elite trial
-  early_access: "elite",     // Beta — everything unlocked for 90 days
-  founders10: "elite",       // Founders beta — Elite for 90 days
-};
-
-/**
- * Trial duration in days per promo code.
- * Codes NOT listed here grant permanent access.
- */
-export const TRIAL_DURATION_DAYS: Record<string, number> = {
-  "3mo_free": 90,
-  "6mo_free": 180,
-  early_access: 90,
-  founders10: 90,
-};
-
 /** Grace period warning — show banner this many days before expiry */
 export const TRIAL_GRACE_PERIOD_DAYS = 7;
 

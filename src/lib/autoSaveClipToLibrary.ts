@@ -1,3 +1,4 @@
+import { invokeAI, isAIAccessError, toastAIAccessError } from "@/lib/aiInvoke";
 /**
  * Fire-and-forget helper: persists a freshly recorded clip into the user's
  * Recordings Library with the best name / category we can infer, then refines
@@ -92,10 +93,9 @@ export function autoSaveClipToLibrary(opts: AutoSaveOptions): AutoSaveResult {
     // Background refine — only updates fields the user hasn't customised away.
     try {
       const base64 = await blobToBase64(opts.blob);
-      const { data, error } = await supabase.functions.invoke("transcribe-clip", {
-        body: { audioBase64: base64, mimeType: opts.blob.type },
+      const data = await invokeAI<{ name?: string; category?: string }>("transcribe-clip", {
+        audioBase64: base64, mimeType: opts.blob.type,
       });
-      if (error) throw error;
 
       const aiName: string | undefined = data?.name;
       const aiCategory: string | undefined = data?.category;

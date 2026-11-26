@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, X, Shield } from "lucide-react";
+import { ArrowRight, X, Shield, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/analytics";
 import { logReferral, getReferralCode } from "@/lib/referral";
+import { PENDING_PROMO_KEY } from "@/lib/entitlements";
 
 const STORAGE_KEY = "smfm_lead";
 
@@ -15,18 +16,6 @@ export function hasLeadCaptured(): boolean {
     return false;
   }
 }
-
-const PROMO_CODES: Record<string, string> = {
-  VIP: "vip",
-  FREE3: "3mo_free",
-  FREE6: "6mo_free",
-  FOUNDERSVIP: "founders_vip",
-  VIPALL: "vip_all",       // Free VIP → all tiers forever
-  VIPMID: "vip_mid",       // Free VIP → up to Pro tier forever
-  VIPBASIC: "vip_basic",   // Free VIP → Free tier forever, must upgrade for Pro/Elite
-  EARLYACCESS: "early_access", // Beta — everything unlocked for 90 days
-  FOUNDERS10: "founders10",    // Founders beta — Elite for 90 days
-};
 
 /** Grab UTM params from the current URL */
 function getUtmParams(): Record<string, string | null> {
@@ -44,66 +33,72 @@ function getUtmParams(): Record<string, string | null> {
   }
 }
 
-export async function saveLead(firstName: string, email: string, promoCode?: string, lastName?: string) {
+export interface SaveLeadResult {
+  emailSent: boolean;
+  error?: string;
+}
+
+/** Send (or resend) a secure sign-in link. Skips if already signed in as this email. */
+export async function sendSignInLink(email: string, firstName?: string): Promise<SaveLeadResult> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user?.email && session.user.email.toLowerCase() === email.toLowerCase()) {
+      return { emailSent: false };
+    }
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: window.location.origin,
+        shouldCreateUser: true,
+        data: firstName ? { display_name: firstName } : undefined,
+      },
+    });
+    if (error) return { emailSent: false, error: error.message };
+    return { emailSent: true };
+  } catch (e) {
+    return { emailSent: false, error: e instanceof Error ? e.message : "Could not send sign-in link" };
+  }
+}
+
+export async function saveLead(firstName: string, email: string, promoCode?: string, lastName?: string): Promise<SaveLeadResult> {
   const upperCode = (promoCode || "").trim().toUpperCase();
-  const promoTier = PROMO_CODES[upperCode] || null;
-  const isFoundingMember = ["VIP", "FOUNDERSVIP", "VIPALL", "FOUNDERS10"].includes(upperCode);
 
   // Capture referral code from sessionStorage and UTM params from URL
   const refCode = getReferralCode();
   const utms = getUtmParams();
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ name: firstName, lastName, email, founding: isFoundingMember, promoTier, ts: Date.now() }));
-  const { data } = await supabase.from("leads").insert({
-    name: firstName,
-    last_name: lastName || null,
-    email,
-    is_founding_member: isFoundingMember,
-    promo_tier: promoTier,
-    ref_code: refCode || null,
-    utm_source: utms.utm_source,
-    utm_medium: utms.utm_medium,
-    utm_campaign: utms.utm_campaign,
-    utm_term: utms.utm_term,
-    utm_content: utms.utm_content,
-  } as any).select("id, referral_code").single();
-  trackEvent("lead_captured", { is_founding_member: isFoundingMember, promo_tier: promoTier, ref_code: refCode });
-
-  // Log referral attribution if they arrived via ?ref=
-  if (data?.id) {
-    await logReferral(email, data.id);
-    // Store their own referral code so share links include it
-    if (data.referral_code) {
-      localStorage.setItem("smfm_ref_code", data.referral_code);
-    }
+  // UX marker only — never an entitlement.
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ name: firstName, lastName, email, ts: Date.now() }));
+  if (upperCode) {
+    // Applied server-side after the email is confirmed (see applyPendingPromo).
+    localStorage.setItem(PENDING_PROMO_KEY, upperCode);
   }
 
-  // Silent auth — create a real auth account so cloud sync works
   try {
-    const { data: authData } = await supabase.functions.invoke("silent-auth", {
-      body: { email, name: firstName },
-    });
+    const { data } = await supabase.from("leads").insert({
+      name: firstName,
+      last_name: lastName || null,
+      email,
+      ref_code: refCode || null,
+      utm_source: utms.utm_source,
+      utm_medium: utms.utm_medium,
+      utm_campaign: utms.utm_campaign,
+      utm_term: utms.utm_term,
+      utm_content: utms.utm_content,
+    } as any).select("id, referral_code").single();
+    trackEvent("lead_captured", { has_promo_code: !!upperCode, ref_code: refCode });
 
-    if (authData?.session) {
-      // New user — set session returned from server
-      await supabase.auth.setSession({
-        access_token: authData.session.access_token,
-        refresh_token: authData.session.refresh_token,
-      });
-      console.log("[SilentAuth] New user signed in via server session");
-    } else if (authData?.exists && authData?.token_hash) {
-      // Existing user — verify OTP to sign in
-      await supabase.auth.verifyOtp({
-        type: "magiclink",
-        token_hash: authData.token_hash,
-        email: authData.email,
-      });
-      console.log("[SilentAuth] Existing user signed in via OTP");
+    if (data?.id) {
+      await logReferral(email, data.id);
+      if (data.referral_code) {
+        localStorage.setItem("smfm_ref_code", data.referral_code);
+      }
     }
   } catch (e) {
-    // Silent auth failure is non-blocking — local storage still works
-    console.warn("[SilentAuth] Failed, continuing with local-only:", e);
+    console.warn("[Lead] insert failed:", e);
   }
+
+  return sendSignInLink(email, firstName);
 }
 
 interface LeadCaptureGateProps {
@@ -120,6 +115,23 @@ const LeadCaptureGate = ({ open, onClose, onSuccess }: LeadCaptureGateProps) => 
   const [showPromo, setShowPromo] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [resendMsg, setResendMsg] = useState("");
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  const handleResend = async () => {
+    if (!sentTo || cooldown > 0) return;
+    setResendMsg("");
+    const res = await sendSignInLink(sentTo, firstName.trim());
+    setCooldown(60);
+    setResendMsg(res.error ? "Couldn't resend right now. Try again shortly." : "Link sent again.");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,10 +149,17 @@ const LeadCaptureGate = ({ open, onClose, onSuccess }: LeadCaptureGateProps) => 
     }
 
     setSubmitting(true);
-    await saveLead(trimmedFirst, trimmedEmail, promoCode, trimmedLast || undefined);
+    const res = await saveLead(trimmedFirst, trimmedEmail, promoCode, trimmedLast || undefined);
     setSubmitting(false);
     setError("");
-    onSuccess();
+    if (!res.emailSent && !res.error) {
+      // Already signed in as this email — nothing to confirm.
+      onSuccess();
+      return;
+    }
+    if (res.error) console.warn("[Lead] sign-in link failed:", res.error);
+    setSentTo(trimmedEmail);
+    setCooldown(60);
   };
 
   return (
@@ -171,6 +190,35 @@ const LeadCaptureGate = ({ open, onClose, onSuccess }: LeadCaptureGateProps) => 
               <X className="w-4 h-4" />
             </button>
 
+            {sentTo ? (
+              <div className="text-center space-y-4">
+                <Mail className="w-8 h-8 text-primary mx-auto" />
+                <h3 className="font-display text-2xl text-foreground">
+                  Check your <span className="text-primary text-glow">inbox</span>
+                </h3>
+                <p className="text-sm text-muted-foreground normal-case tracking-normal">
+                  We sent a secure sign-in link to <span className="text-foreground">{sentTo}</span>. Open it on this device to save your library to the cloud and use AI features. You can keep recording meanwhile.
+                </p>
+                <Button
+                  type="button"
+                  onClick={onSuccess}
+                  className="w-full h-12 bg-primary text-primary-foreground font-display text-sm tracking-wider hover:shadow-glow transition-all"
+                >
+                  Continue
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={cooldown > 0}
+                  className="text-xs text-muted-foreground hover:text-primary transition-colors underline underline-offset-2 disabled:no-underline disabled:opacity-60"
+                >
+                  {cooldown > 0 ? `Resend link in ${cooldown}s` : "Resend link"}
+                </button>
+                {resendMsg && <p className="text-xs text-muted-foreground">{resendMsg}</p>}
+              </div>
+            ) : (
+            <>
             {/* Header */}
             <div className="text-center space-y-2">
               <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
@@ -255,6 +303,9 @@ const LeadCaptureGate = ({ open, onClose, onSuccess }: LeadCaptureGateProps) => 
                     maxLength={50}
                     className="w-full h-11 px-4 text-sm rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors"
                   />
+                  <p className="text-xs text-muted-foreground normal-case tracking-normal">
+                    Your code is applied after you confirm your email.
+                  </p>
                 </div>
               )}
 
@@ -277,6 +328,8 @@ const LeadCaptureGate = ({ open, onClose, onSuccess }: LeadCaptureGateProps) => 
               <Shield className="w-3 h-3" />
               <span className="normal-case tracking-normal">No spam. No credit card. Just identity work.</span>
             </div>
+            </>
+            )}
           </motion.div>
         </motion.div>
       )}

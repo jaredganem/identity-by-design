@@ -1,71 +1,16 @@
 /**
- * React hook for accessing the current user's tier.
- * Merges database tier (from purchases) with promo tier (from lead capture).
- * Handles trial expiry — trial codes grant real access for a limited time,
- * then drop back to free with a grace period warning.
+ * React hook for the current user's EFFECTIVE tier.
+ * The tier comes only from the server (get_my_entitlement): purchase tier vs.
+ * active promo/trial, whichever is higher. Signed-out users are "free".
  */
 
 import { useState, useEffect, useCallback } from "react";
 import { checkTier, type UserTier, type TierInfo } from "@/lib/tierAccess";
-import { PROMO_TIER_MAP, TRIAL_DURATION_DAYS, TRIAL_GRACE_PERIOD_DAYS, type FeatureTier } from "@/lib/featureTiers";
+import { TRIAL_GRACE_PERIOD_DAYS } from "@/lib/featureTiers";
+import { fetchEntitlement, TIER_REFRESH_EVENT } from "@/lib/entitlements";
+import { supabase } from "@/integrations/supabase/client";
 
-const TIER_RANK: Record<string, number> = { free: 0, tier1: 1, pro: 1, tier2: 2, elite: 2 };
-
-/** Map featureTier labels ("pro"/"elite") to UserTier ("tier1"/"tier2"). */
-function normalizeToUserTier(tier: string): UserTier {
-  if (tier === "pro" || tier === "tier1") return "tier1";
-  if (tier === "elite" || tier === "tier2") return "tier2";
-  return "free";
-}
-
-interface PromoInfo {
-  tier: UserTier;
-  promoCode: string | null;
-  trialStartTs: number | null;
-  daysRemaining: number | null;
-  isExpired: boolean;
-  isInGracePeriod: boolean;
-}
-
-function getPromoInfo(): PromoInfo {
-  const none: PromoInfo = { tier: "free", promoCode: null, trialStartTs: null, daysRemaining: null, isExpired: false, isInGracePeriod: false };
-  try {
-    const raw = localStorage.getItem("smfm_lead");
-    if (!raw) return none;
-    const data = JSON.parse(raw);
-    const promoCode = data.promoTier as string | null;
-    if (!promoCode) return none;
-
-    const mapped = PROMO_TIER_MAP[promoCode] || "free";
-    const mappedTier = normalizeToUserTier(mapped);
-
-    // Check if this is a time-limited trial
-    const trialDays = TRIAL_DURATION_DAYS[promoCode];
-    if (!trialDays) {
-      // Permanent access — no expiry
-      return { tier: mappedTier, promoCode, trialStartTs: data.ts || null, daysRemaining: null, isExpired: false, isInGracePeriod: false };
-    }
-
-    // Calculate trial expiry
-    const startTs = data.ts as number;
-    if (!startTs) return none;
-
-    const now = Date.now();
-    const expiryTs = startTs + trialDays * 24 * 60 * 60 * 1000;
-    const msRemaining = expiryTs - now;
-    const daysRemaining = Math.ceil(msRemaining / (24 * 60 * 60 * 1000));
-
-    if (daysRemaining <= 0) {
-      // Trial expired — drop to free
-      return { tier: "free", promoCode, trialStartTs: startTs, daysRemaining: 0, isExpired: true, isInGracePeriod: false };
-    }
-
-    const isInGracePeriod = daysRemaining <= TRIAL_GRACE_PERIOD_DAYS;
-    return { tier: mappedTier, promoCode, trialStartTs: startTs, daysRemaining, isExpired: false, isInGracePeriod };
-  } catch {
-    return none;
-  }
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface UseTierResult extends TierInfo {
   loading: boolean;
@@ -95,34 +40,35 @@ export function useTier(): UseTierResult {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const dbInfo = await checkTier();
-    const promo = getPromoInfo();
+    const [ent, purchase] = await Promise.all([fetchEntitlement(), checkTier()]);
 
-    // Use whichever tier is higher (purchased tier always wins over expired trial)
-    const dbRank = TIER_RANK[dbInfo.tier] ?? 0;
-    const promoRank = TIER_RANK[promo.tier] ?? 0;
+    setTierInfo({
+      tier: ent?.tier ?? "free",
+      purchaseDate: purchase.purchaseDate,
+      paymentReference: purchase.paymentReference,
+    });
 
-    if (promoRank > dbRank) {
-      setTierInfo({
-        tier: promo.tier,
-        purchaseDate: dbInfo.purchaseDate,
-        paymentReference: dbInfo.paymentReference,
-      });
-    } else {
-      setTierInfo(dbInfo);
+    let days: number | null = null;
+    if (ent?.expires_at) {
+      days = Math.ceil((new Date(ent.expires_at).getTime() - Date.now()) / DAY_MS);
     }
-
-    setTrialDaysRemaining(promo.daysRemaining);
-    setTrialExpired(promo.isExpired);
-    setTrialGracePeriod(promo.isInGracePeriod);
+    const expired = !!ent?.promo_expired;
+    setTrialDaysRemaining(days);
+    setTrialExpired(expired);
+    setTrialGracePeriod(!expired && days !== null && days <= TRIAL_GRACE_PERIOD_DAYS);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     refresh();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => { refresh(); });
+    const onRefresh = () => { refresh(); };
+    window.addEventListener(TIER_REFRESH_EVENT, onRefresh);
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener(TIER_REFRESH_EVENT, onRefresh);
+    };
   }, [refresh]);
-
-  const effectiveTier = tierInfo.tier;
 
   return {
     ...tierInfo,
@@ -131,6 +77,6 @@ export function useTier(): UseTierResult {
     trialDaysRemaining,
     trialExpired,
     trialGracePeriod,
-    tierLabel: TIER_LABELS[effectiveTier] || "Free",
+    tierLabel: TIER_LABELS[tierInfo.tier] || "Free",
   };
 }

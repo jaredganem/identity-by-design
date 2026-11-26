@@ -1,3 +1,4 @@
+import { invokeAI, toastAIAccessError, hasSession, AIAccessError } from "@/lib/aiInvoke";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trash2, Play, Pause, Archive, Plus, Check, Sparkles, Loader2, ChevronDown, Eraser, Pencil, ArrowUpDown, MoreVertical } from "lucide-react";
@@ -60,10 +61,7 @@ async function transcribeClip(blob: Blob): Promise<string> {
   const base64 = btoa(
     new Uint8Array(arrayBuffer).reduce((data, byte) => data + String.fromCharCode(byte), "")
   );
-  const { data, error } = await supabase.functions.invoke("transcribe-clip", {
-    body: { audioBase64: base64, mimeType: blob.type },
-  });
-  if (error) throw error;
+  const data = await invokeAI<{ name?: string }>("transcribe-clip", { audioBase64: base64, mimeType: blob.type });
   return data?.name || "Untitled Clip";
 }
 
@@ -167,6 +165,7 @@ const AffirmationLibrary = ({
       setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, name } : i)));
       toast({ title: "Renamed ✓", description: `Now called "${name}"` });
     } catch (e: any) {
+      if (toastAIAccessError(e)) return;
       toast({ variant: "destructive", title: "Rename failed", description: e?.message || "Could not transcribe clip." });
     } finally {
       setRenamingIds((prev) => {
@@ -179,6 +178,7 @@ const AffirmationLibrary = ({
 
   const handleRenameBatch = async (batch: SavedAffirmation[], label: string) => {
     if (batch.length === 0) return;
+    if (!(await hasSession())) { toastAIAccessError(new AIAccessError("auth")); return; }
     setRenamingAll(true);
     let renamed = 0;
     const BATCH_SIZE = 3;

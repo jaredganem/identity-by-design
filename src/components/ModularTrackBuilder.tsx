@@ -1,3 +1,4 @@
+import { invokeAI, isAIAccessError, toastAIAccessError } from "@/lib/aiInvoke";
 import { useState, useRef, useEffect } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { motion, AnimatePresence } from "framer-motion";
@@ -71,6 +72,7 @@ const ModularTrackBuilder = ({ refreshKey = 0 }: ModularTrackBuilderProps) => {
   const [aiMode, setAiMode] = useState<null | "surprise" | "goal">(null);
   const [goalText, setGoalText] = useState("");
   const [aiBuildingTrack, setAiBuildingTrack] = useState(false);
+  const [aiUpgradeNeeded, setAiUpgradeNeeded] = useState(false);
   const [allLibraryItems, setAllLibraryItems] = useState<SavedAffirmation[]>([]);
   const playbackRef = useRef<{ stop: () => void } | null>(null);
   const { toast } = useToast();
@@ -91,6 +93,9 @@ const ModularTrackBuilder = ({ refreshKey = 0 }: ModularTrackBuilderProps) => {
 
   if (!canAccessLibrary(tier)) {
     return <UpgradePrompt requiredTier="tier1" featureName="Track Builder" inline />;
+  }
+  if (aiUpgradeNeeded) {
+    return <UpgradePrompt requiredTier="tier2" featureName="AI Track Builder" inline onDismiss={() => setAiUpgradeNeeded(false)} />;
   }
 
   const handleToggleSelect = (item: SavedAffirmation) => {
@@ -222,10 +227,7 @@ const ModularTrackBuilder = ({ refreshKey = 0 }: ModularTrackBuilderProps) => {
     setAiBuildingTrack(true);
     try {
       const itemsSummary = allLibraryItems.map((i) => ({ id: i.id, name: i.name, category: i.category }));
-      const { data, error } = await supabase.functions.invoke("build-track", {
-        body: { items: itemsSummary, goal: goal || "" },
-      });
-      if (error) throw error;
+      const data = await invokeAI("build-track", { items: itemsSummary, goal: goal || "" });
       const selectedIds: string[] = data?.selectedIds || [];
       // Map IDs back to full items, preserving AI's order
       const idToItem = new Map(allLibraryItems.map((i) => [i.id, i]));
@@ -238,6 +240,8 @@ const ModularTrackBuilder = ({ refreshKey = 0 }: ModularTrackBuilderProps) => {
         description: `${ordered.length} statement${ordered.length !== 1 ? "s" : ""} selected${goal ? " based on your goal" : " — a balanced mix"}.`,
       });
     } catch (e: any) {
+      if (isAIAccessError(e, "upgrade")) { setAiUpgradeNeeded(true); return; }
+      if (toastAIAccessError(e)) return;
       toast({ variant: "destructive", title: "AI track failed", description: e?.message || "Try again." });
     } finally {
       setAiBuildingTrack(false);

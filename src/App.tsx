@@ -12,11 +12,21 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
+import { supabase } from "@/integrations/supabase/client";
+import { applyPendingPromo } from "@/lib/entitlements";
 import InAppBrowserBanner from "./components/InAppBrowserBanner";
 import FeedbackButton from "./components/FeedbackButton";
 import { captureReferral } from "./lib/referral";
 
 captureReferral();
+
+// After a real (verified) sign-in, carry over legacy promos and redeem any pending code.
+supabase.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_IN") {
+    setTimeout(() => { applyPendingPromo(); }, 0);
+  }
+});
 
 const queryClient = new QueryClient();
 
@@ -31,6 +41,7 @@ const App = () => (
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/install" element={<Install />} />
           <Route path="/guide" element={<Guide />} />
           <Route path="/admin/insights" element={<AdminInsights />} />

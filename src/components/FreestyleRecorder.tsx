@@ -1,3 +1,4 @@
+import { invokeAI, isAIAccessError, toastAIAccessError } from "@/lib/aiInvoke";
 import { useState, useCallback, useRef } from "react";
 import RecordingCountdown from "@/components/RecordingCountdown";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
@@ -67,11 +68,7 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
       reader.onerror = reject;
       reader.readAsDataURL(blob);
     });
-    const { data, error } = await supabase.functions.invoke("transcribe-clip", {
-      body: { audioBase64: base64, mimeType: blob.type },
-    });
-    if (error) throw error;
-    return data;
+    return invokeAI("transcribe-clip", { audioBase64: base64, mimeType: blob.type });
   };
 
   const handleAiName = async (blob: Blob) => {
@@ -80,7 +77,8 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     try {
       const data = await transcribeClip(blob);
       if (data?.name) setSaveName(data.name);
-    } catch {
+    } catch (e) {
+      if (toastAIAccessError(e)) return;
       toast({ variant: "destructive", title: "AI naming failed", description: "Try again or fill in manually." });
     } finally {
       setAiNaming(false);
@@ -93,7 +91,8 @@ const FreestyleRecorder = ({ clips, onClipsChange, onLibraryChanged }: Freestyle
     try {
       const data = await transcribeClip(blob);
       if (data?.category) setSaveCategory(data.category);
-    } catch {
+    } catch (e) {
+      if (toastAIAccessError(e)) return;
       toast({ variant: "destructive", title: "AI categorize failed", description: "Try again or choose manually." });
     } finally {
       setAiCategorizing(false);

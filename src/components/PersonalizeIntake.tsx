@@ -1,3 +1,4 @@
+import { invokeAI, isAIAccessError, toastAIAccessError } from "@/lib/aiInvoke";
 import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mic, Square, Send, X, Loader2, Wand2, ChevronRight, ChevronLeft, Sparkles } from "lucide-react";
@@ -79,6 +80,7 @@ const PersonalizeIntake = ({
   const { tier } = useTier();
   const [mode, setMode] = useState<IntakeMode>(forceMode || "choose");
   const [simpleGoal, setSimpleGoal] = useState("");
+  const [aiUpgradeNeeded, setAiUpgradeNeeded] = useState(false);
   const [advancedAnswers, setAdvancedAnswers] = useState<Record<string, string>>({});
   const [advancedStep, setAdvancedStep] = useState(0);
   const [personalizing, setPersonalizing] = useState(false);
@@ -110,7 +112,7 @@ const PersonalizeIntake = ({
   }, [goalListening, speech, mode, currentStepKey]);
 
   // Gate: AI personalization requires Elite (tier2)
-  if (!canAccessAI(tier)) {
+  if (!canAccessAI(tier) || aiUpgradeNeeded) {
     return <UpgradePrompt requiredTier="tier2" featureName="AI Prompt Personalization" inline onDismiss={onClose} />;
   }
 
@@ -141,8 +143,7 @@ const PersonalizeIntake = ({
         });
       }
 
-      const { data, error } = await supabase.functions.invoke("personalize-prompts", { body });
-      if (error) throw error;
+      const data = await invokeAI("personalize-prompts", body);
 
       const affirmations: Record<string, string> = data?.affirmations || {};
 
@@ -181,6 +182,8 @@ const PersonalizeIntake = ({
         });
       }
     } catch (e: any) {
+      if (isAIAccessError(e, "upgrade")) { setAiUpgradeNeeded(true); return; }
+      if (toastAIAccessError(e)) return;
       toast({ variant: "destructive", title: "Personalization failed", description: e?.message || "Try again." });
     } finally {
       setPersonalizing(false);

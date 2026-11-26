@@ -2,7 +2,10 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check, Minus, Zap, Crown, Sparkles, Tag } from "lucide-react";
 import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
-import { saveLead } from "@/components/LeadCaptureGate";
+import LeadCaptureGate from "@/components/LeadCaptureGate";
+import { supabase } from "@/integrations/supabase/client";
+import { redeemPromoCode, notifyTierChanged, PENDING_PROMO_KEY } from "@/lib/entitlements";
+import { toast } from "@/hooks/use-toast";
 import { trackEvent } from "@/lib/analytics";
 
 interface TierComparisonProps {
@@ -58,20 +61,27 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
   const [promoCode, setPromoCode] = useState("");
   const [applying, setApplying] = useState(false);
   const [applied, setApplied] = useState(false);
+  const [showGate, setShowGate] = useState(false);
 
   const handleApplyPromo = async () => {
-    const code = promoCode.trim();
+    const code = promoCode.trim().toUpperCase();
     if (!code) return;
     setApplying(true);
     trackEvent("promo_code_submitted", { code, source: "tier_comparison" });
     try {
-      const raw = localStorage.getItem("smfm_lead");
-      if (raw) {
-        const lead = JSON.parse(raw);
-        await saveLead(lead.name || "User", lead.email || "", code, lead.lastName);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        localStorage.setItem(PENDING_PROMO_KEY, code);
+        setShowGate(true);
+        return;
+      }
+      const res = await redeemPromoCode(code);
+      if (res.ok) {
         setApplied(true);
         trackEvent("promo_code_applied", { code, source: "tier_comparison" });
-        setTimeout(() => window.location.reload(), 800);
+        notifyTierChanged();
+      } else {
+        toast({ variant: "destructive", title: "Promo code not applied", description: res.error ?? undefined });
       }
     } catch {} finally {
       setApplying(false);
@@ -79,6 +89,7 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
   };
 
   return (
+    <>
     <AnimatePresence>
       {open && (
         <motion.div
@@ -178,7 +189,7 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
                       Have a promo code?
                     </button>
                   ) : applied ? (
-                    <p className="text-xs text-primary font-medium normal-case tracking-normal">✓ Code applied! Refreshing…</p>
+                    <p className="text-xs text-primary font-medium normal-case tracking-normal">✓ Code applied!</p>
                   ) : (
                     <div className="flex gap-2">
                       <input
@@ -207,6 +218,8 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
         </motion.div>
       )}
     </AnimatePresence>
+    <LeadCaptureGate open={showGate} onClose={() => setShowGate(false)} onSuccess={() => setShowGate(false)} />
+    </>
   );
 };
 

@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.1"
-  }
   public: {
     Tables: {
       affirmation_transcripts: {
@@ -38,6 +33,27 @@ export type Database = {
           session_id?: string
           source?: string
           transcript_text?: string
+        }
+        Relationships: []
+      }
+      app_config: {
+        Row: {
+          enforce_tiers: boolean
+          id: boolean
+          legacy_promo_cutoff: string | null
+          updated_at: string
+        }
+        Insert: {
+          enforce_tiers?: boolean
+          id?: boolean
+          legacy_promo_cutoff?: string | null
+          updated_at?: string
+        }
+        Update: {
+          enforce_tiers?: boolean
+          id?: boolean
+          legacy_promo_cutoff?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -248,6 +264,92 @@ export type Database = {
         }
         Relationships: []
       }
+      promo_attempts: {
+        Row: {
+          attempted_at: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          attempted_at?: string
+          id?: number
+          user_id: string
+        }
+        Update: {
+          attempted_at?: string
+          id?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      promo_codes: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          duration_days: number | null
+          grants_tier: Database["public"]["Enums"]["user_tier"]
+          is_founding_member: boolean
+          legacy_key: string | null
+          max_redemptions: number | null
+          redemption_count: number
+          valid_until: string | null
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          duration_days?: number | null
+          grants_tier: Database["public"]["Enums"]["user_tier"]
+          is_founding_member?: boolean
+          legacy_key?: string | null
+          max_redemptions?: number | null
+          redemption_count?: number
+          valid_until?: string | null
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          duration_days?: number | null
+          grants_tier?: Database["public"]["Enums"]["user_tier"]
+          is_founding_member?: boolean
+          legacy_key?: string | null
+          max_redemptions?: number | null
+          redemption_count?: number
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
+      promo_redemptions: {
+        Row: {
+          code: string
+          id: string
+          redeemed_at: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          id?: string
+          redeemed_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          id?: string
+          redeemed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promo_redemptions_code_fkey"
+            columns: ["code"]
+            isOneToOne: false
+            referencedRelation: "promo_codes"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       purchases: {
         Row: {
           created_at: string
@@ -310,6 +412,50 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "leads"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_entitlements: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          is_founding_member: boolean
+          promo_code: string | null
+          source: string
+          starts_at: string
+          tier: Database["public"]["Enums"]["user_tier"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          is_founding_member?: boolean
+          promo_code?: string | null
+          source: string
+          starts_at?: string
+          tier?: Database["public"]["Enums"]["user_tier"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          is_founding_member?: boolean
+          promo_code?: string | null
+          source?: string
+          starts_at?: string
+          tier?: Database["public"]["Enums"]["user_tier"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_entitlements_promo_code_fkey"
+            columns: ["promo_code"]
+            isOneToOne: false
+            referencedRelation: "promo_codes"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -399,12 +545,56 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _apply_promo_entitlement: {
+        Args: {
+          p_code: Database["public"]["Tables"]["promo_codes"]["Row"]
+          p_source: string
+          p_starts: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      claim_legacy_promo: {
+        Args: never
+        Returns: {
+          expires_at: string
+          ok: boolean
+          tier: Database["public"]["Enums"]["user_tier"]
+        }[]
+      }
+      get_my_entitlement: {
+        Args: never
+        Returns: {
+          enforce_tiers: boolean
+          expires_at: string
+          is_founding_member: boolean
+          promo_code: string
+          promo_expired: boolean
+          promo_tier: Database["public"]["Enums"]["user_tier"]
+          purchased_tier: Database["public"]["Enums"]["user_tier"]
+          source: string
+          tier: Database["public"]["Enums"]["user_tier"]
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      redeem_promo_code: {
+        Args: { p_code: string }
+        Returns: {
+          error: string
+          expires_at: string
+          ok: boolean
+          tier: Database["public"]["Enums"]["user_tier"]
+        }[]
+      }
+      tier_rank: {
+        Args: { t: Database["public"]["Enums"]["user_tier"] }
+        Returns: number
       }
     }
     Enums: {
@@ -425,12 +615,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -454,11 +644,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -479,11 +669,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -504,11 +694,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -521,11 +711,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -542,3 +732,4 @@ export const Constants = {
     },
   },
 } as const
+

@@ -1,11 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders, json, requireUser } from "../_shared/auth.ts";
 
 const CATEGORIES = [
   { id: "health", category: "Physical Health & Vitality", slots: ["health-1", "health-2"] },
@@ -35,10 +30,19 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const caller = await requireUser(req, "tier2");
+  if (caller instanceof Response) return caller;
+
   try {
     const body = await req.json();
     const { goals, advancedIntake } = body;
     const isAdvanced = !!advancedIntake && typeof advancedIntake === "object";
+    if (typeof goals === "string" && goals.length > 4000) {
+      return json({ error: "Goals text is too long (max 4000 characters)" }, 400);
+    }
+    if (isAdvanced && Object.values(advancedIntake).some((v) => typeof v === "string" && v.length > 4000)) {
+      return json({ error: "An answer is too long (max 4000 characters)" }, 400);
+    }
 
     if (!isAdvanced && (!goals || typeof goals !== "string" || goals.trim().length === 0)) {
       return new Response(JSON.stringify({ error: "No goals provided" }), {
@@ -160,7 +164,7 @@ Return the affirmations using the tool provided.`;
   } catch (e) {
     console.error("personalize-prompts error:", e);
     return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
+      JSON.stringify({ error: "Something went wrong" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
