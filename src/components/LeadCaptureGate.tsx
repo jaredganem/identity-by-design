@@ -75,17 +75,19 @@ export async function saveLead(firstName: string, email: string, promoCode?: str
   }
 
   try {
-    const { data } = await supabase.from("leads").insert({
-      name: firstName,
-      last_name: lastName || null,
-      email,
-      ref_code: refCode || null,
-      utm_source: utms.utm_source,
-      utm_medium: utms.utm_medium,
-      utm_campaign: utms.utm_campaign,
-      utm_term: utms.utm_term,
-      utm_content: utms.utm_content,
-    } as any).select("id, referral_code").single();
+    const { data: rows, error: leadErr } = await supabase.rpc("submit_lead" as any, {
+      p_name: firstName,
+      p_last_name: lastName || null,
+      p_email: email,
+      p_ref_code: refCode || null,
+      p_utm_source: utms.utm_source ?? null,
+      p_utm_medium: utms.utm_medium ?? null,
+      p_utm_campaign: utms.utm_campaign ?? null,
+      p_utm_term: utms.utm_term ?? null,
+      p_utm_content: utms.utm_content ?? null,
+    } as any);
+    if (leadErr) console.warn("[Lead] submit_lead failed:", leadErr);
+    const data = (Array.isArray(rows) ? rows[0] : rows) as { id?: string; referral_code?: string | null } | null;
     trackEvent("lead_captured", { has_promo_code: !!upperCode, ref_code: refCode });
 
     if (data?.id) {

@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.1"
-  }
   public: {
     Tables: {
       affirmation_transcripts: {
@@ -597,6 +592,23 @@ export type Database = {
           tier: Database["public"]["Enums"]["user_tier"]
         }[]
       }
+      submit_lead: {
+        Args: {
+          p_email: string
+          p_last_name: string
+          p_name: string
+          p_ref_code: string
+          p_utm_campaign: string
+          p_utm_content: string
+          p_utm_medium: string
+          p_utm_source: string
+          p_utm_term: string
+        }
+        Returns: {
+          id: string
+          referral_code: string
+        }[]
+      }
       tier_rank: {
         Args: { t: Database["public"]["Enums"]["user_tier"] }
         Returns: number
@@ -737,3 +749,4 @@ export const Constants = {
     },
   },
 } as const
+

@@ -79,6 +79,13 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
       if (res.ok) {
         setApplied(true);
         trackEvent("promo_code_applied", { code, source: "tier_comparison" });
+        const exp = (res as any).expires_at ? new Date((res as any).expires_at) : null;
+        toast({
+          title: "Promo code applied",
+          description: exp && !isNaN(exp.getTime())
+            ? `Pro unlocked until ${exp.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`
+            : "Your upgrade is now active.",
+        });
         notifyTierChanged();
       } else {
         toast({ variant: "destructive", title: "Promo code not applied", description: res.error ?? undefined });
