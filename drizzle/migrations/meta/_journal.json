@@ -15,6 +15,13 @@
       "when": 1795727816814,
       "tag": "0001_submit_lead_function",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795750257503,
+      "tag": "0002_claim_legacy_promo_active",
+      "breakpoints": true
     }
   ]
 }
