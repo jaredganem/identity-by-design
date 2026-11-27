@@ -5,6 +5,7 @@ import { redirectToCheckout, PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import { supabase } from "@/integrations/supabase/client";
 import LeadCaptureGate from "@/components/LeadCaptureGate";
 import { redeemPromoCode, notifyTierChanged, PENDING_PROMO_KEY } from "@/lib/entitlements";
+import { tierLabel } from "@/lib/featureTiers";
 import { toast } from "@/hooks/use-toast";
 import { trackEvent } from "@/lib/analytics";
 
@@ -71,10 +72,11 @@ const LaunchAccessCard = ({ onDismiss }: { onDismiss?: () => void }) => {
         setApplied(true);
         trackEvent("promo_code_applied", { code });
         const exp = (res as any).expires_at ? new Date((res as any).expires_at) : null;
+        const label = tierLabel(res.tier);
         toast({
           title: "Promo code applied",
-          description: exp && !isNaN(exp.getTime())
-            ? `Pro unlocked until ${exp.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`
+          description: exp && !isNaN(exp.getTime()) && label
+            ? `${label} unlocked until ${exp.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`
             : "Your upgrade is now active.",
         });
         notifyTierChanged();

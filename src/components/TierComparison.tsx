@@ -5,6 +5,7 @@ import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import LeadCaptureGate from "@/components/LeadCaptureGate";
 import { supabase } from "@/integrations/supabase/client";
 import { redeemPromoCode, notifyTierChanged, PENDING_PROMO_KEY } from "@/lib/entitlements";
+import { tierLabel } from "@/lib/featureTiers";
 import { toast } from "@/hooks/use-toast";
 import { trackEvent } from "@/lib/analytics";
 
@@ -80,10 +81,11 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
         setApplied(true);
         trackEvent("promo_code_applied", { code, source: "tier_comparison" });
         const exp = (res as any).expires_at ? new Date((res as any).expires_at) : null;
+        const label = tierLabel(res.tier);
         toast({
           title: "Promo code applied",
-          description: exp && !isNaN(exp.getTime())
-            ? `Pro unlocked until ${exp.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`
+          description: exp && !isNaN(exp.getTime()) && label
+            ? `${label} unlocked until ${exp.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`
             : "Your upgrade is now active.",
         });
         notifyTierChanged();

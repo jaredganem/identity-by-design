@@ -11,6 +11,18 @@
 
 export type FeatureTier = "free" | "pro" | "elite";
 
+import type { UserTier } from "@/lib/tierAccess";
+
+/**
+ * Display names for the database tier values ("tier1"/"tier2").
+ * Returns null for "free" / unknown so callers can fall back to generic copy.
+ */
+const TIER_LABELS: Record<string, string> = { tier1: "Pro", tier2: "Elite" };
+
+export function tierLabel(tier: UserTier | null | undefined): string | null {
+  return tier ? TIER_LABELS[tier] ?? null : null;
+}
+
 export interface FeatureDefinition {
   id: string;
   name: string;
