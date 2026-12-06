@@ -62,14 +62,14 @@ describe("Account page", () => {
     h.session = null;
     renderAccount();
     expect(await screen.findByText("AUTH SCREEN")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign out on all devices" })).not.toBeInTheDocument();
   });
 
-  it("shows email, plan, Manage subscription, Sign out and Delete account without any menu", async () => {
+  it("shows email, plan, Manage subscription, Sign out on all devices and Delete account without any menu", async () => {
     renderAccount();
     expect(await screen.findByText("qa@example.test")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Manage subscription" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sign out on all devices" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Delete account" })).toBeVisible();
     // plan rows come from the server entitlement
     await waitFor(() => expect(screen.getByText("Elite")).toBeInTheDocument());
@@ -86,7 +86,7 @@ describe("Account page", () => {
     localStorage.setItem("smfm_lead", "{}");
     localStorage.setItem("smfm_pending_promo", "VIP");
     renderAccount();
-    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out on all devices" }));
     expect(await screen.findByText("HOME SCREEN")).toBeInTheDocument();
     expect(h.signOut).toHaveBeenCalledWith({ scope: "global" });
     expect(localStorage.getItem("smfm_lead")).toBeNull();

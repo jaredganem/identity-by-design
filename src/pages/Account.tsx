@@ -187,7 +187,7 @@ const Account = () => {
 
         <section className="space-y-3">
           <Button variant="secondary" className="w-full" disabled={busy} onClick={handleSignOut}>
-            Sign out
+            Sign out on all devices
           </Button>
           <Button
             variant="destructive"

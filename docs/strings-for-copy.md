@@ -37,7 +37,7 @@ All are short neutral placeholders for the copy team to replace.
 | src/pages/Account.tsx | PlanRows (source value) | Admin |
 | src/pages/Account.tsx | Account (button) | Manage subscription |
 | src/pages/Account.tsx | Account (manage panel note) | Billing portal coming soon |
-| src/pages/Account.tsx | Account (button) | Sign out |
+| src/pages/Account.tsx | Account (button, review: Jordan and CMO) | Sign out on all devices |
 | src/pages/Account.tsx | Account (button) | Delete account |
 | src/pages/Account.tsx | Account (delete dialog title) | Delete account? |
 | src/pages/Account.tsx | Account (delete dialog body) | This permanently removes your account, your saved recordings, your plan and promo records, and your sign-up details. This cannot be undone. |
@@ -52,6 +52,7 @@ All are short neutral placeholders for the copy team to replace.
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (subtitle while loading) | One moment |
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (headline, no paid plan) | No paid plan found |
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (subtitle, no paid plan) | Current plan: Free |
+| src/pages/PaymentSuccess.tsx | PaymentSuccess (button, loading or no paid plan) | Back to home |
 | src/lib/checkout.ts | startCheckout (toast, only when paid access is switched on) | Checkout coming soon |
 | src/lib/uploadGuard.ts | UPLOAD_REJECT_TEXT (toast) | File type not supported |
 | src/lib/uploadGuard.ts | UPLOAD_REJECT_TEXT (toast) | File is too large (max 20 MB) |

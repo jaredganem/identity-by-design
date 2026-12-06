@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import NeuralNetwork from "@/components/SacredGeometry";
 import { useTier } from "@/hooks/use-tier";
 import { CheckCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const tierCopy = {
   tier1: {
@@ -27,16 +28,31 @@ const neutralCopy = {
 const PaymentSuccess = () => {
   const navigate = useNavigate();
   // The plan shown here comes ONLY from the server entitlement. URL parameters are ignored.
-  const { refresh, tier, loading } = useTier();
-  const paid = tier === "tier1" || tier === "tier2";
-  const copy = paid ? tierCopy[tier] : loading ? neutralCopy.loading : neutralCopy.free;
+  const { refresh, tier, loading: tierLoading, entitlement } = useTier();
+  const [refreshPending, setRefreshPending] = useState(true);
+  const [lookupFailed, setLookupFailed] = useState(false);
+  const loading = !lookupFailed && (refreshPending || tierLoading);
+  const paid = !loading && !lookupFailed && !!entitlement && (tier === "tier1" || tier === "tier2");
+  const copy = loading ? neutralCopy.loading : paid ? tierCopy[tier] : neutralCopy.free;
   const [countdown, setCountdown] = useState(5);
 
   useEffect(() => {
-    // Refresh tier from database
-    refresh();
+    let canceled = false;
+    setRefreshPending(true);
+    setLookupFailed(false);
+    // A failed lookup must leave the page in the free state, even if the hook stays loading.
+    void refresh().catch(() => {
+      if (!canceled) setLookupFailed(true);
+    }).finally(() => {
+      if (!canceled) setRefreshPending(false);
+    });
+    return () => { canceled = true; };
+  }, [refresh]);
 
-    // Auto-redirect after 5 seconds
+  useEffect(() => {
+    if (!paid) return;
+    // Give the confirmed paid result a full five seconds before leaving.
+    setCountdown(5);
     const timer = setTimeout(() => navigate("/"), 5000);
     const interval = setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
 
@@ -44,7 +60,7 @@ const PaymentSuccess = () => {
       clearTimeout(timer);
       clearInterval(interval);
     };
-  }, [navigate, refresh]);
+  }, [navigate, paid]);
 
   return (
     <div className="min-h-screen bg-sacred relative overflow-hidden flex items-center justify-center">
@@ -86,15 +102,17 @@ const PaymentSuccess = () => {
           transition={{ delay: 1 }}
           className="pt-4 space-y-3"
         >
-          <button
+          <Button
             onClick={() => navigate("/")}
-            className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-display font-bold text-sm uppercase tracking-[0.12em] shadow-glow hover:shadow-[0_0_60px_hsl(195_100%_29%/0.4)] transition-shadow duration-500"
+            className="w-full h-auto py-3 rounded-xl font-display font-bold text-sm uppercase tracking-[0.12em] shadow-glow transition-shadow duration-500"
           >
-            Start Building
-          </button>
-          <p className="text-xs text-muted-foreground">
-            Redirecting in {countdown}s...
-          </p>
+            {paid ? "Start Building" : "Back to home"}
+          </Button>
+          {paid && (
+            <p className="text-xs text-muted-foreground">
+              Redirecting in {countdown}s...
+            </p>
+          )}
         </motion.div>
       </motion.div>
     </div>
