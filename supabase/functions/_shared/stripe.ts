@@ -199,6 +199,9 @@ export function toSubscriptionRow(
       current_period_end: null,
       cancel_at_period_end: false,
       stripe_customer_id: idOf(obj.customer),
+      // Founders is a one-time payment: drop any old subscription id so a late event
+      // for that old subscription can no longer match this row.
+      stripe_subscription_id: null,
       source: "stripe",
     };
   }

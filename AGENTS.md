@@ -7,6 +7,7 @@
 - public.subscriptions and public.ai_usage are written only by the service role or SECURITY DEFINER functions; never add client write policies, because plan state must not be forgeable.
 - Stripe code goes through supabase/functions/_shared/stripe.ts (getStripe guard, resolvePriceId, planFromPrice, toSubscriptionRow): keys and price ids come only from Deno.env, and live keys are refused unless STRIPE_ALLOW_LIVE is "true", so test and live can never be mixed by accident.
 - stripe-webhook logic lives in handler.ts with the Stripe client and db writer injected; index.ts only wires them, so the handler stays testable without a network (run Deno tests with DENO_NO_PACKAGE_JSON=1).
+- Stripe webhook events handled (HANDLED_EVENTS in handler.ts is the source; keep this list and the Stripe endpoint subscription in step): checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, charge.refunded.
 - Every new user-facing string is a short neutral placeholder and is listed in docs/strings-for-copy.md (file, component, string), because the copy team replaces them.
 - The recordings bucket limits (size, audio types) are set with the storage bucket tool, not a migration, so they must be re-applied on any other backend; src/lib/uploadGuard.ts mirrors them.
 - Backend tests live in supabase/tests: structure.sql (psql, read-only) and backend_tests.py (real JWTs, local backend only, restores app_config).

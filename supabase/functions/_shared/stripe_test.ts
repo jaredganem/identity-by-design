@@ -112,6 +112,7 @@ Deno.test("toSubscriptionRow: paid founders session only", () => {
     current_period_end: null,
     cancel_at_period_end: false,
     stripe_customer_id: "cus_9",
+    stripe_subscription_id: null,
     source: "stripe",
   });
   assertEquals(toSubscriptionRow({ ...session, payment_status: "unpaid" }, e), null);

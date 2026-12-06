@@ -180,6 +180,33 @@ Deno.test("checkout.session.completed (payment, paid, founders) grants founders;
   assertEquals(state.rows[0].source, "stripe");
 });
 
+Deno.test("founders bought after a canceled monthly survives late events for the old subscription", async () => {
+  const { db, state } = fakeDb([
+    { user_id: UID, plan: "monthly", status: "canceled", source: "stripe", stripe_customer_id: "cus_1", stripe_subscription_id: "sub_old" },
+  ]);
+  const session = { id: "cs_f", mode: "payment", payment_status: "paid", customer: "cus_1", client_reference_id: UID, metadata: { supabase_uid: UID, plan: "founders" } };
+  assertEquals((await send(event("checkout.session.completed", session), db)).status, 200);
+  assertEquals(state.rows[0].plan, "founders");
+  assertEquals(state.rows[0].stripe_subscription_id, null);
+
+  const late = subscription({ id: "sub_old", status: "canceled" });
+  assertEquals((await send(event("customer.subscription.deleted", late), db)).status, 200);
+  assertEquals((await send(event("invoice.payment_failed", { id: "in_old", subscription: "sub_old" }), db)).status, 200);
+  assertEquals(state.rows[0].plan, "founders");
+  assertEquals(state.rows[0].status, "active");
+});
+
+Deno.test("checkout.session.async_payment_succeeded is handled like checkout.session.completed", async () => {
+  const { db, state } = fakeDb();
+  const session = { id: "cs_async", mode: "payment", payment_status: "paid", customer: "cus_a", client_reference_id: UID, metadata: { supabase_uid: UID, plan: "founders" } };
+  const res = await send(event("checkout.session.async_payment_succeeded", session), db);
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).outcome, "handled");
+  assertEquals(state.rows[0].plan, "founders");
+  assertEquals(state.rows[0].status, "active");
+  assertEquals(state.rows[0].stripe_customer_id, "cus_a");
+});
+
 Deno.test("user falls back to the row matching the Stripe customer; unknown user is 200 with no write", async () => {
   const { db, state } = fakeDb([
     { user_id: UID2, plan: "free", status: "none", source: "stripe", stripe_customer_id: "cus_known", stripe_subscription_id: null },

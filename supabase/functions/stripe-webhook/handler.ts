@@ -58,6 +58,7 @@ export interface WebhookDeps {
 /** The exact events this handler acts on. Subscribe the Stripe endpoint to these. */
 export const HANDLED_EVENTS = [
   "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
@@ -161,6 +162,7 @@ async function processEvent(deps: WebhookDeps, event: AnyObj): Promise<Outcome> 
   const obj = event.data?.object;
   switch (event.type) {
     case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": // delayed payment methods
       return onCheckoutCompleted(deps, obj);
     case "customer.subscription.created":
     case "customer.subscription.updated":
