@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.1"
+  }
   public: {
     Tables: {
       affirmation_transcripts: {
@@ -18,6 +23,7 @@ export type Database = {
           source: string
           transcript_text: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -43,6 +49,7 @@ export type Database = {
           fn: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           day: string
@@ -68,6 +75,7 @@ export type Database = {
           legacy_promo_cutoff: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ai_cap_build_track?: number
           ai_cap_personalize?: number
@@ -99,6 +107,7 @@ export type Database = {
           page: string | null
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event: string
@@ -129,6 +138,7 @@ export type Database = {
           session_id: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -166,6 +176,7 @@ export type Database = {
           session_id: string
           simple_goals: string | null
         }
+        ComputedFields: never
         Insert: {
           blockers?: string | null
           created_at?: string
@@ -209,6 +220,7 @@ export type Database = {
           utm_source: string | null
           utm_term: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -252,6 +264,7 @@ export type Database = {
           session_id: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -279,6 +292,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -303,6 +317,7 @@ export type Database = {
           id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           id?: number
@@ -328,6 +343,7 @@ export type Database = {
           redemption_count: number
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -361,6 +377,7 @@ export type Database = {
           redeemed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           id?: string
@@ -394,6 +411,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -424,6 +442,7 @@ export type Database = {
           referred_lead_id: string | null
           referrer_code: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -454,6 +473,7 @@ export type Database = {
           received_at: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           received_at?: string | null
@@ -479,6 +499,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
@@ -517,6 +538,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -560,6 +582,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -588,6 +611,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -610,6 +634,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -637,7 +662,10 @@ export type Database = {
     Functions: {
       _apply_promo_entitlement: {
         Args: {
-          p_code: Database["public"]["Tables"]["promo_codes"]["Row"]
+          p_code: Omit<
+            Database["public"]["Tables"]["promo_codes"]["Row"],
+            Database["public"]["Tables"]["promo_codes"]["ComputedFields"]
+          >
           p_source: string
           p_starts: string
           p_user: string
@@ -658,7 +686,7 @@ export type Database = {
       }
       can_upload_recording: { Args: { p_uid: string }; Returns: boolean }
       claim_legacy_promo: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           expires_at: string
           ok: boolean
@@ -667,7 +695,7 @@ export type Database = {
       }
       delete_user_data: { Args: { p_uid: string }; Returns: Json }
       get_my_entitlement: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           current_period_end: string
           enforce_tiers: boolean
@@ -859,4 +887,3 @@ export const Constants = {
     },
   },
 } as const
-
