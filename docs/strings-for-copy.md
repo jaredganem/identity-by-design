@@ -36,7 +36,9 @@ All are short neutral placeholders for the copy team to replace.
 | src/pages/Account.tsx | PlanRows (source value) | Purchase |
 | src/pages/Account.tsx | PlanRows (source value) | Admin |
 | src/pages/Account.tsx | Account (button) | Manage subscription |
-| src/pages/Account.tsx | Account (manage panel note) | Billing portal coming soon |
+| src/pages/Account.tsx | Account (manage panel button, shown when a billing account exists) | Manage billing |
+| src/pages/Account.tsx | Account (manage panel note, no billing account) | No billing account yet |
+| src/pages/Account.tsx | Account (delete dialog note, active subscription) | Deleting your account cancels your subscription first. |
 | src/pages/Account.tsx | Account (button, review: Jordan and CMO) | Sign out on all devices |
 | src/pages/Account.tsx | Account (button) | Delete account |
 | src/pages/Account.tsx | Account (delete dialog title) | Delete account? |
@@ -46,14 +48,20 @@ All are short neutral placeholders for the copy team to replace.
 | src/pages/Account.tsx | Account (delete dialog button) | Delete my account |
 | src/pages/Account.tsx | Account (toast) | Account deleted |
 | src/pages/Account.tsx | Account (toast) | Could not delete account |
-| src/pages/Account.tsx | Account (toast) | Cancel your subscription before deleting your account |
+| src/pages/Account.tsx | Account (toast title, subscription cancel failed) | Your subscription could not be canceled |
+| src/pages/Account.tsx | Account (toast description, subscription cancel failed) | Cancel it in Manage billing, then delete your account |
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (label, no paid plan or loading) | Plan |
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (headline while loading) | Checking your plan |
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (subtitle while loading) | One moment |
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (headline, no paid plan) | No paid plan found |
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (subtitle, no paid plan) | Current plan: Free |
 | src/pages/PaymentSuccess.tsx | PaymentSuccess (button, loading or no paid plan) | Back to home |
-| src/lib/checkout.ts | startCheckout (toast, only when paid access is switched on) | Checkout coming soon |
+| src/lib/checkout.ts | startCheckout (toast, generic failure) | Could not start checkout |
+| src/lib/checkout.ts | startCheckout (toast, already on a paid plan) | You already have a paid plan |
+| src/lib/checkout.ts | startCheckout (toast, payments not connected) | Checkout is not available yet |
+| src/lib/checkout.ts | openBillingPortal (toast, generic failure) | Could not open billing |
+| src/lib/checkout.ts | openBillingPortal (toast, no billing account) | No billing account found |
+| src/lib/checkout.ts | openBillingPortal (toast, payments not connected) | Billing is not available yet |
 | src/lib/uploadGuard.ts | UPLOAD_REJECT_TEXT (toast) | File type not supported |
 | src/lib/uploadGuard.ts | UPLOAD_REJECT_TEXT (toast) | File is too large (max 20 MB) |
 | src/components/FreeLimitPrompt.tsx | FreeLimitPrompt (feature name passed to the existing upgrade prompt) | More recordings |

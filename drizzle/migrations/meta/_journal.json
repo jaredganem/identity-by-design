@@ -29,6 +29,13 @@
       "when": 1796565165405,
       "tag": "0003_account_and_paid_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796567476990,
+      "tag": "0004_stripe_events",
+      "breakpoints": true
     }
   ]
 }

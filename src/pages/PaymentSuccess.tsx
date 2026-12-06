@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import NeuralNetwork from "@/components/SacredGeometry";
 import { useTier } from "@/hooks/use-tier";
@@ -25,14 +25,26 @@ const neutralCopy = {
   free: { label: "Plan", headline: "No paid plan found", subtitle: "Current plan: Free" },
 };
 
+// After a Stripe return (session_id in the URL) the webhook can lag behind the redirect:
+// re-check the server entitlement every 2 seconds for up to 20 seconds.
+const POLL_INTERVAL_MS = 2000;
+const POLL_ATTEMPTS = 10;
+
 const PaymentSuccess = () => {
   const navigate = useNavigate();
   // The plan shown here comes ONLY from the server entitlement. URL parameters are ignored.
   const { refresh, tier, loading: tierLoading, entitlement } = useTier();
   const [refreshPending, setRefreshPending] = useState(true);
   const [lookupFailed, setLookupFailed] = useState(false);
-  const loading = !lookupFailed && (refreshPending || tierLoading);
-  const paid = !loading && !lookupFailed && !!entitlement && (tier === "tier1" || tier === "tier2");
+  // Only the presence of session_id matters. Its value and every tier parameter are ignored.
+  const [searchParams] = useSearchParams();
+  const hasSessionId = !!searchParams.get("session_id");
+  const [pollDone, setPollDone] = useState(!hasSessionId);
+  const pollAttempts = useRef(0);
+  const hasPaidTier = !!entitlement && (tier === "tier1" || tier === "tier2");
+  const lookupLoading = !lookupFailed && (refreshPending || tierLoading);
+  const paid = !lookupLoading && !lookupFailed && hasPaidTier;
+  const loading = lookupLoading || (!paid && !pollDone);
   const copy = loading ? neutralCopy.loading : paid ? tierCopy[tier] : neutralCopy.free;
   const [countdown, setCountdown] = useState(5);
 
@@ -48,6 +60,24 @@ const PaymentSuccess = () => {
     });
     return () => { canceled = true; };
   }, [refresh]);
+
+  useEffect(() => {
+    if (pollDone || hasPaidTier) return;
+    let canceled = false;
+    const interval = setInterval(() => {
+      pollAttempts.current += 1;
+      const last = pollAttempts.current >= POLL_ATTEMPTS;
+      if (last) clearInterval(interval);
+      void refresh()
+        .then(() => { if (!canceled) setLookupFailed(false); })
+        .catch(() => {})
+        .finally(() => { if (last && !canceled) setPollDone(true); });
+    }, POLL_INTERVAL_MS);
+    return () => {
+      canceled = true;
+      clearInterval(interval);
+    };
+  }, [pollDone, hasPaidTier, refresh]);
 
   useEffect(() => {
     if (!paid) return;

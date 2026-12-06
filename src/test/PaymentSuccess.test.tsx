@@ -22,9 +22,9 @@ vi.mock("framer-motion", () => ({
 
 import PaymentSuccess from "@/pages/PaymentSuccess";
 
-function Page() {
+function Page({ url = "/payment-success?tier=tier2" }: { url?: string }) {
   return (
-    <MemoryRouter initialEntries={["/payment-success?tier=tier2"]}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/payment-success" element={<PaymentSuccess />} />
         <Route path="/" element={<p>HOME SCREEN</p>} />
@@ -100,5 +100,62 @@ describe("PaymentSuccess server result", () => {
     expect(screen.getByText("Current plan: Free")).toBeVisible();
     expect(screen.queryByText("Checking your plan")).not.toBeInTheDocument();
     expect(screen.queryByText("HOME SCREEN")).not.toBeInTheDocument();
+  });
+
+  describe("with session_id (webhook lag)", () => {
+    const URL = "/payment-success?session_id=cs_test_123&tier=tier2";
+
+    it("keeps re-checking every 2 seconds for 20 seconds, then shows the free state", async () => {
+      h.loading = false;
+      h.entitlement = { tier: "free" } as UseTierResult["entitlement"];
+      render(<Page url={URL} />);
+      await advance(0);
+      expect(h.refresh).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Checking your plan")).toBeVisible();
+
+      await advance(2000);
+      expect(h.refresh).toHaveBeenCalledTimes(2);
+      await advance(17999);
+      expect(h.refresh).toHaveBeenCalledTimes(10);
+      expect(screen.getByText("Checking your plan")).toBeVisible();
+      expect(screen.queryByText("No paid plan found")).not.toBeInTheDocument();
+
+      await advance(1);
+      expect(h.refresh).toHaveBeenCalledTimes(11);
+      expect(screen.getByText("No paid plan found")).toBeVisible();
+      expect(screen.getByText("Current plan: Free")).toBeVisible();
+
+      await advance(10000);
+      expect(h.refresh).toHaveBeenCalledTimes(11);
+      expect(screen.queryByText("HOME SCREEN")).not.toBeInTheDocument();
+    });
+
+    it("stops re-checking and starts the paid redirect once the server reports a paid plan", async () => {
+      h.loading = false;
+      h.entitlement = { tier: "free" } as UseTierResult["entitlement"];
+      const view = render(<Page url={URL} />);
+      await advance(4000);
+      expect(screen.getByText("Checking your plan")).toBeVisible();
+      const calls = h.refresh.mock.calls.length;
+
+      h.tier = "tier2";
+      h.entitlement = { tier: "tier2" } as UseTierResult["entitlement"];
+      view.rerender(<Page url={URL} />);
+      expect(screen.getByText("You're now Elite.")).toBeVisible();
+      await advance(4999);
+      expect(h.refresh).toHaveBeenCalledTimes(calls);
+      expect(screen.queryByText("HOME SCREEN")).not.toBeInTheDocument();
+      await advance(1);
+      expect(screen.getByText("HOME SCREEN")).toBeInTheDocument();
+    });
+
+    it("the session_id value and tier parameter never grant a plan on their own", async () => {
+      h.loading = false;
+      h.tier = "tier2";
+      render(<Page url={URL} />);
+      await advance(21000);
+      expect(screen.getByText("No paid plan found")).toBeVisible();
+      expect(screen.queryByText("HOME SCREEN")).not.toBeInTheDocument();
+    });
   });
 });

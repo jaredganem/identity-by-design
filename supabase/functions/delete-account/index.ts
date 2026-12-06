@@ -5,6 +5,7 @@
 // - The user id always comes from the verified token. The request body is ignored.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/auth.ts";
+import { cancelSubscriptionNow, getStripe } from "../_shared/stripe.ts";
 
 const BUCKET = "recordings";
 const PAGE = 100;
@@ -71,8 +72,9 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
-    // TODO(stripe): cancel any active Stripe subscription here FIRST (stripe.subscriptions.cancel),
-    // wait for success, then continue. Until that exists we refuse to delete a paying user.
+    // Cancel-before-delete: a paying subscriber is canceled in Stripe FIRST. If Stripe is not
+    // configured, is live-blocked, or the cancel fails, nothing is deleted (409).
+    // Founders one-time buyers have no subscription and delete normally.
     const { data: sub, error: subErr } = await admin
       .from("subscriptions")
       .select("status, stripe_subscription_id")
@@ -80,7 +82,14 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (subErr) throw new Error(`subscription lookup failed: ${subErr.message}`);
     if (sub?.stripe_subscription_id && BLOCKING_STATUSES.has(sub.status)) {
-      return json({ error: "active_subscription" }, 409);
+      try {
+        await cancelSubscriptionNow(getStripe(), sub.stripe_subscription_id);
+      } catch (err) {
+        console.error("delete-account: subscription cancel failed", err instanceof Error ? err.message : err);
+        return json({ error: "active_subscription" }, 409);
+      }
+      // Keep the row truthful in case a later step fails (the webhook does the same).
+      await admin.from("subscriptions").update({ status: "canceled" }).eq("user_id", uid);
     }
 
     // 1. Storage: everything under `<uid>/` in the recordings bucket.

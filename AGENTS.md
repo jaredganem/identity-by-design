@@ -5,7 +5,8 @@
 - Paid access has ONE switch: app_config.enforce_tiers, read from the server entitlement (use-tier / entitlements.ts); never add a client constant or localStorage flag for it, because the server is the only source of truth.
 - Gated edge functions call requireUser(req, { minTier, fn }) from _shared/auth.ts and nothing else; daily AI caps live in app_config and are always enforced there, so limits stay in one place.
 - public.subscriptions and public.ai_usage are written only by the service role or SECURITY DEFINER functions; never add client write policies, because plan state must not be forgeable.
-- Checkout and billing portal are stubs marked TODO(stripe-checkout), TODO(stripe-portal), TODO(stripe); Stripe is not connected and no Stripe secret exists.
+- Stripe code goes through supabase/functions/_shared/stripe.ts (getStripe guard, resolvePriceId, planFromPrice, toSubscriptionRow): keys and price ids come only from Deno.env, and live keys are refused unless STRIPE_ALLOW_LIVE is "true", so test and live can never be mixed by accident.
+- stripe-webhook logic lives in handler.ts with the Stripe client and db writer injected; index.ts only wires them, so the handler stays testable without a network (run Deno tests with DENO_NO_PACKAGE_JSON=1).
 - Every new user-facing string is a short neutral placeholder and is listed in docs/strings-for-copy.md (file, component, string), because the copy team replaces them.
 - The recordings bucket limits (size, audio types) are set with the storage bucket tool, not a migration, so they must be re-applied on any other backend; src/lib/uploadGuard.ts mirrors them.
 - Backend tests live in supabase/tests: structure.sql (psql, read-only) and backend_tests.py (real JWTs, local backend only, restores app_config).

@@ -31,6 +31,14 @@ WITH checks(name, ok) AS (
   ('subscriptions has updated_at trigger',
      (SELECT count(*) = 1 FROM pg_trigger WHERE tgrelid = 'public.subscriptions'::regclass AND tgname = 'update_subscriptions_updated_at')),
 
+  -- stripe_events: webhook idempotency log, service role only
+  ('stripe_events has RLS enabled', (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.stripe_events'::regclass)),
+  ('stripe_events has no policies', (SELECT count(*) = 0 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'stripe_events')),
+  ('anon and authenticated have no access to stripe_events',
+     NOT has_table_privilege('anon', 'public.stripe_events', 'SELECT,INSERT,UPDATE,DELETE')
+     AND NOT has_table_privilege('authenticated', 'public.stripe_events', 'SELECT,INSERT,UPDATE,DELETE')),
+  ('service_role can write stripe_events', has_table_privilege('service_role', 'public.stripe_events', 'INSERT,DELETE')),
+
   -- ai_usage: RLS on, no policies, no client access
   ('ai_usage has RLS enabled', (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.ai_usage'::regclass)),
   ('ai_usage has no policies', (SELECT count(*) = 0 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_usage')),

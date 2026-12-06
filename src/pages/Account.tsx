@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-session";
 import { useTier } from "@/hooks/use-tier";
 import { clearLocalAccountState, notifyTierChanged, type Entitlement } from "@/lib/entitlements";
+import { openBillingPortal } from "@/lib/checkout";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,6 +87,22 @@ const Account = () => {
   const [showDelete, setShowDelete] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [busy, setBusy] = useState(false);
+  // The caller's own subscription row (RLS: own row only). Only the Stripe ids are read here.
+  const { data: billing } = useQuery({
+    queryKey: ["billing-row", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("subscriptions")
+        .select("stripe_customer_id, stripe_subscription_id, status")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      return data ?? null;
+    },
+  });
+  const hasBillingAccount = !!billing?.stripe_customer_id;
+  const hasLiveSubscription =
+    !!billing?.stripe_subscription_id && ["active", "trialing", "past_due"].includes(billing.status);
 
   if (sessionLoading) {
     return (
@@ -125,7 +143,11 @@ const Account = () => {
         }
       }
       if (code === "active_subscription") {
-        toast({ variant: "destructive", title: "Cancel your subscription before deleting your account" });
+        toast({
+          variant: "destructive",
+          title: "Your subscription could not be canceled",
+          description: "Cancel it in Manage billing, then delete your account",
+        });
         return;
       }
       if (code || !(data as { ok?: boolean } | null)?.ok) {
@@ -177,10 +199,13 @@ const Account = () => {
           {showManage && (
             <div className="rounded-xl border border-border bg-background/60 p-4 space-y-3" data-testid="manage-panel">
               <PlanRows ent={entitlement} />
-              {/* TODO(stripe-portal): replace this note with a button that opens the Stripe
-                  customer portal (server creates the portal session for the signed-in user
-                  and returns its URL; cancel and plan changes happen there). */}
-              <p className="text-xs text-muted-foreground normal-case tracking-normal">Billing portal coming soon</p>
+{hasBillingAccount ? (
+                <Button className="w-full" disabled={busy} onClick={() => void openBillingPortal()}>
+                  Manage billing
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground normal-case tracking-normal">No billing account yet</p>
+              )}
             </div>
           )}
         </section>
@@ -207,6 +232,11 @@ const Account = () => {
             <AlertDialogDescription className="normal-case tracking-normal">
               This permanently removes your account, your saved recordings, your plan and promo records, and your sign-up details. This cannot be undone.
             </AlertDialogDescription>
+            {hasLiveSubscription && (
+              <p className="text-sm text-muted-foreground normal-case tracking-normal" data-testid="delete-cancels-note">
+                Deleting your account cancels your subscription first.
+              </p>
+            )}
           </AlertDialogHeader>
           <div className="space-y-2">
             <Label htmlFor="delete-confirm" className="normal-case tracking-normal">Type DELETE to confirm</Label>

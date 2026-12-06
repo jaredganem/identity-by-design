@@ -1,49 +1,80 @@
 // supabase/functions/stripe-webhook/index.ts
-// =====================================================================================
-// STRIPE WEBHOOK: STUB. NOT CONFIGURED. Returns 501 {error:"not_configured"} for everything.
-// No Stripe secret exists and none is read here.
-// =====================================================================================
-//
-// FUTURE DESIGN (TODO(stripe)):
-//
-// 1. Signature
-//    - verify_jwt = false (Stripe cannot send a Supabase JWT); the Stripe signature IS the auth.
-//    - Read the RAW body (req.text()) and the `Stripe-Signature` header.
-//    - Verify with STRIPE_WEBHOOK_SECRET (stripe.webhooks.constructEventAsync, Web Crypto provider).
-//    - Missing or invalid signature -> 400. Never trust an unsigned payload.
-//
-// 2. Idempotency
-//    - Table public.stripe_events (event_id text primary key, type text, received_at timestamptz).
-//    - INSERT the event id first; on conflict return 200 at once (Stripe retries deliveries).
-//    - Service role only; RLS on with no client policies.
-//
-// 3. Events handled
-//    - checkout.session.completed            -> link stripe_customer_id + stripe_subscription_id
-//                                               to the user (client_reference_id = auth user id).
-//    - customer.subscription.created/updated -> upsert plan, status, current_period_end,
-//                                               cancel_at_period_end.
-//    - customer.subscription.deleted         -> status = 'canceled'.
-//    - invoice.paid                          -> status = 'active', refresh current_period_end.
-//    - invoice.payment_failed                -> status = 'past_due' (7 day grace is applied in
-//                                               the database by get_my_entitlement).
-//    - charge.refunded                       -> status = 'canceled' (policy to be confirmed).
-//    - Anything else                         -> 200, ignored.
-//
-// 4. Writes
-//    - Upsert public.subscriptions with the SERVICE ROLE client (no client role can write it),
-//      keyed on user_id, source = 'stripe'.
-//    - Map Stripe price ids to plan ('monthly' | 'annual' | 'founders') from server-side config.
-//
-// 5. Responses
-//    - 200 fast after the write; 400 on a bad signature; 500 only when a retry is wanted.
-// =====================================================================================
+// Stripe webhook endpoint. verify_jwt = false: Stripe cannot send a user token, the Stripe
+// signature is the auth (checked in handler.ts against the raw body).
+// Secrets read: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (plus the optional price ids and
+// STRIPE_ALLOW_LIVE through _shared/stripe.ts). Nothing is hardcoded.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getStripe, Stripe, StripeConfigError, type SubscriptionRowPatch } from "../_shared/stripe.ts";
+import { handleStripeWebhook, type SubRow, type WebhookDb } from "./handler.ts";
 
-const headers = {
-  "Content-Type": "application/json",
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "content-type, stripe-signature",
-};
+const headers = { "Content-Type": "application/json" };
+const COLUMNS = "user_id, plan, status, stripe_customer_id, stripe_subscription_id, source";
 
-Deno.serve((_req: Request) => {
-  return new Response(JSON.stringify({ error: "not_configured" }), { status: 501, headers });
+// deno-lint-ignore no-explicit-any
+function serviceDb(admin: any): WebhookDb {
+  const one = async (column: string, value: string): Promise<SubRow | null> => {
+    const { data, error } = await admin.from("subscriptions").select(COLUMNS).eq(column, value).maybeSingle();
+    if (error) throw new Error(`subscriptions read failed: ${error.message}`);
+    return data ?? null;
+  };
+  return {
+    async claimEvent(eventId, type) {
+      const { error } = await admin.from("stripe_events").insert({ event_id: eventId, type });
+      if (!error) return true;
+      if (error.code === "23505") return false; // already processed
+      throw new Error(`stripe_events insert failed: ${error.message}`);
+    },
+    async releaseEvent(eventId) {
+      const { error } = await admin.from("stripe_events").delete().eq("event_id", eventId);
+      if (error) throw new Error(`stripe_events delete failed: ${error.message}`);
+    },
+    getByUser: (userId) => one("user_id", userId),
+    getByCustomer: (customerId) => one("stripe_customer_id", customerId),
+    getBySubscription: (subscriptionId) => one("stripe_subscription_id", subscriptionId),
+    async saveForUser(userId, patch: Partial<SubscriptionRowPatch>) {
+      const { data, error } = await admin.from("subscriptions").update(patch).eq("user_id", userId).select("user_id");
+      if (error) throw new Error(`subscriptions update failed: ${error.message}`);
+      if (data && data.length > 0) return true;
+      const { error: insErr } = await admin.from("subscriptions").insert({
+        plan: "free",
+        status: "none",
+        source: "stripe",
+        ...patch,
+        user_id: userId,
+      });
+      if (!insErr) return true;
+      if (insErr.code === "23503") return false; // no such user (deleted account)
+      throw new Error(`subscriptions insert failed: ${insErr.message}`);
+    },
+    async updateBySubscription(subscriptionId, patch) {
+      const { error } = await admin.from("subscriptions").update(patch).eq("stripe_subscription_id", subscriptionId);
+      if (error) throw new Error(`subscriptions update failed: ${error.message}`);
+    },
+  };
+}
+
+Deno.serve(async (req: Request) => {
+  const webhookSecret = (Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "").trim();
+  let stripe;
+  try {
+    stripe = getStripe();
+  } catch (err) {
+    if (err instanceof StripeConfigError) {
+      return new Response(JSON.stringify({ error: err.code }), { status: 503, headers });
+    }
+    throw err;
+  }
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!webhookSecret || !serviceKey) {
+    return new Response(JSON.stringify({ error: "not_configured" }), { status: 503, headers });
+  }
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return handleStripeWebhook(req, {
+    stripe,
+    webhookSecret,
+    cryptoProvider: Stripe.createSubtleCryptoProvider(),
+    db: serviceDb(admin),
+  });
 });
