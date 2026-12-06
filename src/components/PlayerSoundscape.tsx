@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from "react";
 import { Lock, Play, Square } from "lucide-react";
 import { AMBIENT_SOUNDSCAPES, type Soundscape } from "@/lib/soundscapes";
 import { Slider } from "@/components/ui/slider";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import { useTier } from "@/hooks/use-tier";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import { loadEnvironment, saveEnvironment } from "@/lib/environmentStorage";
@@ -20,8 +19,8 @@ interface PlayerSoundscapeProps {
 }
 
 const PlayerSoundscape = ({ isPlaying, audioContext, destination }: PlayerSoundscapeProps) => {
-  const { tier } = useTier();
-  const isPro = PAYMENTS_DISABLED || tier === "tier1" || tier === "tier2";
+  const { tier, enforceTiers } = useTier();
+  const isPro = !enforceTiers || tier === "tier1" || tier === "tier2";
 
   const [soundscapeId, setSoundscapeId] = useState(() => loadEnvironment(tier).soundscapeId);
   const [bgVolume, setBgVolume] = useState(() => loadEnvironment(tier).bgVolume);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import NeuralNetwork from "@/components/SacredGeometry";
 import { useTier } from "@/hooks/use-tier";
@@ -18,12 +18,18 @@ const tierCopy = {
   },
 };
 
+// Shown when the server reports no paid plan (or has not answered yet).
+const neutralCopy = {
+  loading: { label: "Plan", headline: "Checking your plan", subtitle: "One moment" },
+  free: { label: "Plan", headline: "No paid plan found", subtitle: "Current plan: Free" },
+};
+
 const PaymentSuccess = () => {
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { refresh } = useTier();
-  const tierParam = searchParams.get("tier") as "tier1" | "tier2" | null;
-  const copy = tierCopy[tierParam ?? "tier1"] ?? tierCopy.tier1;
+  // The plan shown here comes ONLY from the server entitlement. URL parameters are ignored.
+  const { refresh, tier, loading } = useTier();
+  const paid = tier === "tier1" || tier === "tier2";
+  const copy = paid ? tierCopy[tier] : loading ? neutralCopy.loading : neutralCopy.free;
   const [countdown, setCountdown] = useState(5);
 
   useEffect(() => {
@@ -64,7 +70,7 @@ const PaymentSuccess = () => {
           className="space-y-2"
         >
           <p className="text-xs uppercase tracking-[0.3em] text-primary font-display">
-            {copy.label} Unlocked
+            {paid ? `${copy.label} Unlocked` : copy.label}
           </p>
           <h1 className="font-display text-3xl md:text-4xl text-foreground">
             {copy.headline}

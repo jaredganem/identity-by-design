@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lock, Zap, Crown, X, Sparkles, Tag } from "lucide-react";
-import { redirectToCheckout, PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
+import { startCheckout } from "@/lib/checkout";
+import { useTier } from "@/hooks/use-tier";
 import { supabase } from "@/integrations/supabase/client";
 import LeadCaptureGate from "@/components/LeadCaptureGate";
-import { redeemPromoCode, notifyTierChanged, PENDING_PROMO_KEY } from "@/lib/entitlements";
+import { redeemPromoCode, notifyTierChanged, isTierEnforced, PENDING_PROMO_KEY } from "@/lib/entitlements";
 import { tierLabel } from "@/lib/featureTiers";
 import { toast } from "@/hooks/use-toast";
 import { trackEvent } from "@/lib/analytics";
@@ -148,32 +149,18 @@ const LaunchAccessCard = ({ onDismiss }: { onDismiss?: () => void }) => {
 const UpgradePrompt = ({ requiredTier, featureName, inline = false, onDismiss }: UpgradePromptProps) => {
   const info = TIER_INFO[requiredTier];
   const Icon = info.icon;
-  const [userEmail, setUserEmail] = useState("");
+  // ONE flag from the server. Off = launch mode (everything unlocked, same as before).
+  const { enforceTiers } = useTier();
+  const launchMode = !enforceTiers;
 
   // Track when the upgrade prompt is shown
   useEffect(() => {
-    trackEvent("upgrade_prompt_viewed", { tier: requiredTier, feature: featureName, payments_disabled: PAYMENTS_DISABLED });
+    trackEvent("upgrade_prompt_viewed", { tier: requiredTier, feature: featureName, payments_disabled: !isTierEnforced() });
   }, [requiredTier, featureName]);
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user?.email) {
-        setUserEmail(user.email);
-      } else {
-        try {
-          const raw = localStorage.getItem("smfm_lead");
-          if (raw) {
-            const lead = JSON.parse(raw);
-            if (lead.email) setUserEmail(lead.email);
-          }
-        } catch {}
-      }
-    });
-  }, []);
 
   const handleUpgrade = () => {
     trackEvent("upgrade_clicked", { tier: requiredTier, feature: featureName });
-    redirectToCheckout(requiredTier, userEmail);
+    startCheckout(requiredTier);
   };
 
   const content = (
@@ -198,7 +185,7 @@ const UpgradePrompt = ({ requiredTier, featureName, inline = false, onDismiss }:
         </p>
       </div>
 
-      {PAYMENTS_DISABLED ? (
+      {launchMode ? (
         <LaunchAccessCard onDismiss={onDismiss} />
       ) : (
         <>

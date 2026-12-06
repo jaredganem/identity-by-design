@@ -3,5 +3,5 @@ project_id = "rggxvavflgseqnntaoig"
 [functions]
   [functions.auth-email-hook]
     verify_jwt = false
-  [functions.lemonsqueezy-webhook]
+  [functions.stripe-webhook]
     verify_jwt = false

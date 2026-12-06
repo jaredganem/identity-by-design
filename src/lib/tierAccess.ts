@@ -10,7 +10,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
+import { isTierEnforced } from "@/lib/entitlements";
 
 export type UserTier = "free" | "tier1" | "tier2";
 
@@ -55,48 +55,55 @@ export async function checkTier(userId?: string): Promise<TierInfo> {
 }
 
 // ─── Boolean gate helpers ────────────────────────────────
+// ONE flag: app_config.enforce_tiers, read from the server entitlement.
+// While it is false every gate is open (launch behaviour). When it is true the
+// gates follow the server tier. `enforced` can be passed explicitly (tests, hooks).
 
-export function canSave(tier: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function canSave(tier: UserTier, enforced: boolean = isTierEnforced()): boolean {
+  if (!enforced) return true;
   return TIER_RANK[tier] >= TIER_RANK.tier1;
 }
 
-export function canDownload(tier: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function canDownload(tier: UserTier, enforced: boolean = isTierEnforced()): boolean {
+  if (!enforced) return true;
   return TIER_RANK[tier] >= TIER_RANK.tier1;
 }
 
-export function canEditPrompts(tier: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function canEditPrompts(tier: UserTier, enforced: boolean = isTierEnforced()): boolean {
+  if (!enforced) return true;
   return TIER_RANK[tier] >= TIER_RANK.tier1;
 }
 
-export function canAccessLibrary(tier: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function canAccessLibrary(tier: UserTier, enforced: boolean = isTierEnforced()): boolean {
+  if (!enforced) return true;
   return TIER_RANK[tier] >= TIER_RANK.tier1;
 }
 
-export function canCloudSync(tier: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function canCloudSync(tier: UserTier, enforced: boolean = isTierEnforced()): boolean {
+  if (!enforced) return true;
   return TIER_RANK[tier] >= TIER_RANK.tier1;
 }
 
-export function canTrackProgress(tier: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function canTrackProgress(tier: UserTier, enforced: boolean = isTierEnforced()): boolean {
+  if (!enforced) return true;
   return TIER_RANK[tier] >= TIER_RANK.tier1;
 }
 
-export function canAccessAI(tier: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function canAccessAI(tier: UserTier, enforced: boolean = isTierEnforced()): boolean {
+  if (!enforced) return true;
   return TIER_RANK[tier] >= TIER_RANK.tier2;
 }
 
-export function canBuildTracks(tier: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function canBuildTracks(tier: UserTier, enforced: boolean = isTierEnforced()): boolean {
+  if (!enforced) return true;
   return TIER_RANK[tier] >= TIER_RANK.tier2;
 }
 
-export function meetsMinimumTier(userTier: UserTier, required: UserTier): boolean {
-  if (PAYMENTS_DISABLED) return true;
+export function meetsMinimumTier(
+  userTier: UserTier,
+  required: UserTier,
+  enforced: boolean = isTierEnforced(),
+): boolean {
+  if (!enforced) return true;
   return TIER_RANK[userTier] >= TIER_RANK[required];
 }

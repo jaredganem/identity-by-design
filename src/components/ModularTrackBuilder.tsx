@@ -19,7 +19,6 @@ import { canAccessLibrary, canBuildTracks, canAccessAI } from "@/lib/tierAccess"
 import UpgradePrompt from "@/components/UpgradePrompt";
 import LeadCaptureGate, { hasLeadCaptured } from "@/components/LeadCaptureGate";
 import { getSoundscapeById, getFrequencyById, loadSoundscapeBuffer, HEALING_FREQUENCIES } from "@/lib/soundscapes";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import HealingFrequencySelector from "@/components/HealingFrequencySelector";
 import { loadEnvironment, saveEnvironment, type EnvironmentSettings, type FullMixSettings } from "@/lib/environmentStorage";
 import MixPresetBar, { SaveMyMixLink } from "@/components/MixPresetBar";

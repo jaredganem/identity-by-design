@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles } from "lucide-react";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import { useTier } from "@/hooks/use-tier";
 import { trackEvent } from "@/lib/analytics";
 import TierComparison from "@/components/TierComparison";
 
 const UpgradeNudge = () => {
-  const { tier, loading } = useTier();
+  const { tier, loading, enforceTiers } = useTier();
   const [showTiers, setShowTiers] = useState(false);
 
   if (loading || tier !== "free") return null;
 
-  if (PAYMENTS_DISABLED) {
+  if (!enforceTiers) {
     return (
       <>
         <AnimatePresence>

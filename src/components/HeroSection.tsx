@@ -10,6 +10,8 @@ import { getProgressStats, isReturningUser } from "@/lib/streakTracker";
 import { getChallengeStatus, CHALLENGE_LEVELS } from "@/lib/challengeTracker";
 import { getSavedTracks, type SavedTrack } from "@/lib/savedTrackStorage";
 import { audioEngine } from "@/lib/audioEngine";
+import { Link } from "react-router-dom";
+import { useSession } from "@/hooks/use-session";
 import {
   Dialog,
   DialogContent,
@@ -65,6 +67,7 @@ const HeroSection = ({ onStart, libraryCount = 0 }: HeroSectionProps) => {
   const [savedTrack, setSavedTrack] = useState<SavedTrack | null>(null);
   const [isPlayingSaved, setIsPlayingSaved] = useState(false);
   const savedPlayerRef = useRef<{ stop: () => void } | null>(null);
+  const { user, loading: sessionLoading } = useSession();
 
   useEffect(() => {
     if (isReturningUser()) {
@@ -142,6 +145,16 @@ const HeroSection = ({ onStart, libraryCount = 0 }: HeroSectionProps) => {
       >
         Your custom unconscious reprogramming system. Script, record, and install your new identity — in your own voice, while you sleep.
       </motion.p>
+
+      {!sessionLoading && !user && (
+        <Link
+          to="/auth"
+          data-testid="hero-sign-in"
+          className="mb-6 text-sm text-primary underline underline-offset-4 hover:text-primary/80 transition-colors normal-case tracking-normal"
+        >
+          Sign in
+        </Link>
+      )}
 
       {/* Returning user — streak & challenge progress */}
       {stats ? (

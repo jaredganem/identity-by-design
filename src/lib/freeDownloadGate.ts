@@ -5,17 +5,17 @@
  * After their first download, further recording/saving/downloading
  * requires upgrading to Pro (tier1).
  *
- * Flag is stored in localStorage for unauthenticated users.
- * For authenticated users, a future DB column can be added.
+ * This is a usage marker on the device, not a tier: it can only restrict, never
+ * grant access, and it only applies when the server flag enforce_tiers is on.
  */
 
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
+import { isTierEnforced } from "@/lib/entitlements";
 
 const STORAGE_KEY = "smfm_free_download_used";
 
 /** Check whether the free user has already used their one-time download. */
 export function hasUsedFreeDownload(): boolean {
-  if (PAYMENTS_DISABLED) return false; // All downloads free during launch
+  if (!isTierEnforced()) return false; // enforce_tiers off: all downloads free
   try {
     return localStorage.getItem(STORAGE_KEY) === "1";
   } catch {

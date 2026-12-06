@@ -7,7 +7,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { checkTier, type UserTier, type TierInfo } from "@/lib/tierAccess";
 import { TRIAL_GRACE_PERIOD_DAYS } from "@/lib/featureTiers";
-import { fetchEntitlement, TIER_REFRESH_EVENT } from "@/lib/entitlements";
+import { fetchEntitlement, isTierEnforced, TIER_REFRESH_EVENT, type Entitlement } from "@/lib/entitlements";
 import { supabase } from "@/integrations/supabase/client";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,6 +23,10 @@ export interface UseTierResult extends TierInfo {
   trialGracePeriod: boolean;
   /** The tier label for display ("Pro" / "Elite") */
   tierLabel: string;
+  /** The ONE flag from the server (app_config.enforce_tiers). False = everything unlocked. */
+  enforceTiers: boolean;
+  /** Full server entitlement row, or null when signed out / unavailable. */
+  entitlement: Entitlement | null;
 }
 
 const TIER_LABELS: Record<UserTier, string> = { free: "Free", tier1: "Pro", tier2: "Elite" };
@@ -37,11 +41,15 @@ export function useTier(): UseTierResult {
   const [trialDaysRemaining, setTrialDaysRemaining] = useState<number | null>(null);
   const [trialExpired, setTrialExpired] = useState(false);
   const [trialGracePeriod, setTrialGracePeriod] = useState(false);
+  const [enforceTiers, setEnforceTiers] = useState(isTierEnforced());
+  const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     const [ent, purchase] = await Promise.all([fetchEntitlement(), checkTier()]);
 
+    setEntitlement(ent);
+    setEnforceTiers(ent ? ent.enforce_tiers : isTierEnforced());
     setTierInfo({
       tier: ent?.tier ?? "free",
       purchaseDate: purchase.purchaseDate,
@@ -78,5 +86,7 @@ export function useTier(): UseTierResult {
     trialExpired,
     trialGracePeriod,
     tierLabel: TIER_LABELS[tierInfo.tier] || "Free",
+    enforceTiers,
+    entitlement,
   };
 }

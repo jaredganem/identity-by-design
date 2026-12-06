@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Play, Square, Lock, Volume2 } from "lucide-react";
 import { AMBIENT_SOUNDSCAPES, HEALING_FREQUENCIES, buildDroneGraphLive, type Soundscape } from "@/lib/soundscapes";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import { useTier } from "@/hooks/use-tier";
 import UpgradePrompt from "@/components/UpgradePrompt";
 
@@ -24,9 +23,9 @@ const SoundscapeSelector = ({
   frequencyId,
   onFrequencyChange,
 }: SoundscapeSelectorProps) => {
-  const { tier } = useTier();
-  const isPro = PAYMENTS_DISABLED || tier === "tier1" || tier === "tier2";
-  const isElite = PAYMENTS_DISABLED || tier === "tier2";
+  const { tier, enforceTiers } = useTier();
+  const isPro = !enforceTiers || tier === "tier1" || tier === "tier2";
+  const isElite = !enforceTiers || tier === "tier2";
 
   const currentFreqIndex = HEALING_FREQUENCIES.findIndex((f) => f.id === frequencyId);
   const currentFreq = HEALING_FREQUENCIES[currentFreqIndex >= 0 ? currentFreqIndex : 0];

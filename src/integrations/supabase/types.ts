@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.1"
-  }
   public: {
     Tables: {
       affirmation_transcripts: {
@@ -41,21 +36,54 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage: {
+        Row: {
+          count: number
+          day: string
+          fn: string
+          user_id: string
+        }
+        Insert: {
+          count?: number
+          day: string
+          fn: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          fn?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_config: {
         Row: {
+          ai_cap_build_track: number
+          ai_cap_personalize: number
+          ai_cap_transcribe: number
           enforce_tiers: boolean
+          free_recording_limit: number
           id: boolean
           legacy_promo_cutoff: string | null
           updated_at: string
         }
         Insert: {
+          ai_cap_build_track?: number
+          ai_cap_personalize?: number
+          ai_cap_transcribe?: number
           enforce_tiers?: boolean
+          free_recording_limit?: number
           id?: boolean
           legacy_promo_cutoff?: string | null
           updated_at?: string
         }
         Update: {
+          ai_cap_build_track?: number
+          ai_cap_personalize?: number
+          ai_cap_transcribe?: number
           enforce_tiers?: boolean
+          free_recording_limit?: number
           id?: boolean
           legacy_promo_cutoff?: string | null
           updated_at?: string
@@ -420,6 +448,45 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          plan: string
+          source: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          plan?: string
+          source?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          plan?: string
+          source?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_entitlements: {
         Row: {
           created_at: string
@@ -559,6 +626,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      _effective_tier: {
+        Args: { p_uid: string }
+        Returns: Database["public"]["Enums"]["user_tier"]
+      }
+      _subscription_tier: {
+        Args: { p_uid: string }
+        Returns: Database["public"]["Enums"]["user_tier"]
+      }
+      bump_ai_usage: {
+        Args: { p_fn: string; p_limit: number; p_uid?: string }
+        Returns: boolean
+      }
+      can_upload_recording: { Args: { p_uid: string }; Returns: boolean }
       claim_legacy_promo: {
         Args: never
         Returns: {
@@ -567,17 +647,24 @@ export type Database = {
           tier: Database["public"]["Enums"]["user_tier"]
         }[]
       }
+      delete_user_data: { Args: { p_uid: string }; Returns: Json }
       get_my_entitlement: {
         Args: never
         Returns: {
+          current_period_end: string
           enforce_tiers: boolean
           expires_at: string
+          free_recording_limit: number
           is_founding_member: boolean
+          is_paid: boolean
+          plan: string
           promo_code: string
           promo_expired: boolean
           promo_tier: Database["public"]["Enums"]["user_tier"]
           purchased_tier: Database["public"]["Enums"]["user_tier"]
+          recordings_used: number
           source: string
+          sub_status: string
           tier: Database["public"]["Enums"]["user_tier"]
         }[]
       }
@@ -754,3 +841,4 @@ export const Constants = {
     },
   },
 } as const
+

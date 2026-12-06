@@ -1,29 +1,10 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Clock, Zap } from "lucide-react";
 import { useTier } from "@/hooks/use-tier";
-import { redirectToCheckout, PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
-import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { startCheckout } from "@/lib/checkout";
 
 const TrialBanner = () => {
-  const { trialDaysRemaining, trialExpired, trialGracePeriod, tierLabel, tier } = useTier();
-  const [userEmail, setUserEmail] = useState("");
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user?.email) {
-        setUserEmail(user.email);
-      } else {
-        try {
-          const raw = localStorage.getItem("smfm_lead");
-          if (raw) {
-            const lead = JSON.parse(raw);
-            if (lead.email) setUserEmail(lead.email);
-          }
-        } catch {}
-      }
-    });
-  }, []);
+  const { trialDaysRemaining, trialExpired, trialGracePeriod, tierLabel, tier, enforceTiers } = useTier();
 
   // Show nothing if not a trial user, or trial is active and not in grace period
   if (trialDaysRemaining === null && !trialExpired) return null;
@@ -45,10 +26,10 @@ const TrialBanner = () => {
           </span>
         </div>
         <button
-          onClick={() => redirectToCheckout(upgradeTier, userEmail)}
+          onClick={() => startCheckout(upgradeTier)}
           className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-display font-bold uppercase tracking-wider hover:shadow-glow transition-shadow"
         >
-          {PAYMENTS_DISABLED ? "Coming Soon" : "Upgrade Now"}
+          {!enforceTiers ? "Coming Soon" : "Upgrade Now"}
         </button>
       </motion.div>
     );
@@ -71,10 +52,10 @@ const TrialBanner = () => {
           </span>
         </div>
         <button
-          onClick={() => redirectToCheckout(upgradeTier, userEmail)}
+          onClick={() => startCheckout(upgradeTier)}
           className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-display font-bold uppercase tracking-wider hover:shadow-glow transition-shadow"
         >
-          {PAYMENTS_DISABLED ? "Coming Soon" : "Keep Access"}
+          {!enforceTiers ? "Coming Soon" : "Keep Access"}
         </button>
       </motion.div>
     </AnimatePresence>

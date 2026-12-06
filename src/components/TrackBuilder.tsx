@@ -17,7 +17,6 @@ import { hasUsedFreeDownload, markFreeDownloadUsed } from "@/lib/freeDownloadGat
 import LeadCaptureGate, { hasLeadCaptured } from "@/components/LeadCaptureGate";
 import { saveTrack, canSaveTrack } from "@/lib/savedTrackStorage";
 import { getSoundscapeById, getFrequencyById, loadSoundscapeBuffer, HEALING_FREQUENCIES } from "@/lib/soundscapes";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import HealingFrequencySelector from "@/components/HealingFrequencySelector";
 import { loadEnvironment, saveEnvironment, type EnvironmentSettings, type FullMixSettings } from "@/lib/environmentStorage";
 import MixPresetBar, { SaveMyMixLink } from "@/components/MixPresetBar";

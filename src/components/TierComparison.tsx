@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check, Minus, Zap, Crown, Sparkles, Tag } from "lucide-react";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
+import { useTier } from "@/hooks/use-tier";
 import LeadCaptureGate from "@/components/LeadCaptureGate";
 import { supabase } from "@/integrations/supabase/client";
 import { redeemPromoCode, notifyTierChanged, PENDING_PROMO_KEY } from "@/lib/entitlements";
@@ -63,6 +63,10 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
   const [applying, setApplying] = useState(false);
   const [applied, setApplied] = useState(false);
   const [showGate, setShowGate] = useState(false);
+  // ONE flag from the server. Off = launch mode (everything unlocked).
+  const { enforceTiers } = useTier();
+  const launchMode = !enforceTiers;
+  // TODO(stripe-checkout): when enforce_tiers is on, checkout buttons for each plan go in the footer below.
 
   const handleApplyPromo = async () => {
     const code = promoCode.trim().toUpperCase();
@@ -123,7 +127,7 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
                 <h3 className="font-display text-lg text-foreground">
                   What's <span className="text-primary">Included</span>
                 </h3>
-                {PAYMENTS_DISABLED && (
+                {launchMode && (
                   <p className="text-[10px] text-primary font-display tracking-wider mt-0.5">
                     ✦ ALL FEATURES UNLOCKED DURING LAUNCH
                   </p>
@@ -168,7 +172,7 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
                         {[feature.free, feature.pro, feature.elite].map((included, i) => (
                           <div key={i} className="flex justify-center">
                             {included ? (
-                              <Check className={`w-3.5 h-3.5 ${PAYMENTS_DISABLED ? "text-primary" : i === 0 ? "text-muted-foreground" : TIERS[i].color}`} />
+                              <Check className={`w-3.5 h-3.5 ${launchMode ? "text-primary" : i === 0 ? "text-muted-foreground" : TIERS[i].color}`} />
                             ) : (
                               <Minus className="w-3.5 h-3.5 text-border" />
                             )}
@@ -183,7 +187,7 @@ const TierComparison = ({ open, onClose }: TierComparisonProps) => {
 
             {/* Promo Code Section */}
             <div className="sticky bottom-0 bg-card/95 backdrop-blur-sm border-t border-border px-5 py-4">
-              {PAYMENTS_DISABLED && (
+              {launchMode && (
                 <div className="text-center space-y-2">
                   <p className="text-xs text-muted-foreground normal-case tracking-normal">
                     Everything above is free right now. Pricing goes live soon.

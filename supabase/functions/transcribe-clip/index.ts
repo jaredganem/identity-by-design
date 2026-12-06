@@ -8,7 +8,7 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const caller = await requireUser(req, "tier1");
+  const caller = await requireUser(req, { minTier: "tier1", fn: "transcribe-clip" });
   if (caller instanceof Response) return caller;
 
   try {

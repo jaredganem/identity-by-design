@@ -2,7 +2,6 @@ import { useState } from "react";
 import { ChevronDown, Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTier } from "@/hooks/use-tier";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import UpgradePrompt from "@/components/UpgradePrompt";
 
 interface CustomizeEnvironmentProps {
@@ -15,8 +14,8 @@ interface CustomizeEnvironmentProps {
  * - Pro / Elite: normal expand/collapse (collapsed by default).
  */
 const CustomizeEnvironment = ({ children }: CustomizeEnvironmentProps) => {
-  const { tier } = useTier();
-  const isPro = PAYMENTS_DISABLED || tier === "tier1" || tier === "tier2";
+  const { tier, enforceTiers } = useTier();
+  const isPro = !enforceTiers || tier === "tier1" || tier === "tier2";
   const [expanded, setExpanded] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
 

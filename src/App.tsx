@@ -13,6 +13,9 @@ import Terms from "./pages/Terms";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import Account from "./pages/Account";
+import AccountLink from "./components/AccountLink";
+import FreeLimitPrompt from "./components/FreeLimitPrompt";
 import { supabase } from "@/integrations/supabase/client";
 import { applyPendingPromo } from "@/lib/entitlements";
 import InAppBrowserBanner from "./components/InAppBrowserBanner";
@@ -38,6 +41,8 @@ const App = () => (
       <InAppBrowserBanner />
       <FeedbackButton />
       <BrowserRouter>
+        <AccountLink />
+        <FreeLimitPrompt />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
@@ -48,6 +53,7 @@ const App = () => (
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/payment-success" element={<PaymentSuccess />} />
+          <Route path="/account" element={<Account />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

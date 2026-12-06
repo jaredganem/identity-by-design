@@ -1,14 +1,26 @@
 // supabase/functions/_shared/auth.ts
-// Shared guard for paid / AI edge functions.
-// - Verifies the caller's Supabase JWT (rejects anon key / missing / forged tokens).
-// - Reads the caller's EFFECTIVE tier from the database (get_my_entitlement RPC,
-//   evaluated with the caller's own JWT so RLS + auth.uid() apply).
-// - In launch mode (app_config.enforce_tiers = false) any signed-in user passes;
-//   when Jared flips enforce_tiers = true, the minimum tier is enforced.
+// The ONE server-side access check for gated edge functions
+// (transcribe-clip, personalize-prompts, build-track, verify-tier).
+//
+// requireUser(req, { minTier, fn }):
+//  1. Verifies the caller's JWT with the Auth server (anon key / missing / forged tokens fail).
+//  2. Reads the caller's EFFECTIVE tier from the database (get_my_entitlement, run with the
+//     caller's own JWT so auth.uid() applies). Purchase, promo and subscription are combined there.
+//  3. ONE flag: app_config.enforce_tiers. When false any signed-in user passes the tier check;
+//     when true the minimum tier is enforced (403).
+//  4. Daily per-user AI caps are enforced ALWAYS, whatever the flag says (429 daily_limit).
+//     Caps come from app_config (ai_cap_transcribe / ai_cap_personalize / ai_cap_build_track).
 import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2";
 
 export type Tier = "free" | "tier1" | "tier2";
 const RANK: Record<Tier, number> = { free: 0, tier1: 1, tier2: 2 };
+
+/** Function name -> app_config column holding its daily cap, and the fallback default. */
+const AI_CAPS: Record<string, { column: string; fallback: number }> = {
+  "transcribe-clip": { column: "ai_cap_transcribe", fallback: 200 },
+  "personalize-prompts": { column: "ai_cap_personalize", fallback: 20 },
+  "build-track": { column: "ai_cap_build_track", fallback: 30 },
+};
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -30,8 +42,21 @@ export interface AuthedCaller {
   client: SupabaseClient; // acts AS the user (RLS applies)
 }
 
-/** Returns the caller, or a ready-to-send error Response (401/403/500). */
-export async function requireUser(req: Request, minTier: Tier = "free"): Promise<AuthedCaller | Response> {
+export interface RequireUserOptions {
+  /** Minimum effective tier, enforced only when app_config.enforce_tiers is true. */
+  minTier?: Tier;
+  /** Edge function name. Functions listed in AI_CAPS get a daily per-user cap. */
+  fn?: string;
+}
+
+/** Returns the caller, or a ready-to-send error Response (401/403/429/500). */
+export async function requireUser(
+  req: Request,
+  options: RequireUserOptions | Tier = {},
+): Promise<AuthedCaller | Response> {
+  const opts: RequireUserOptions = typeof options === "string" ? { minTier: options } : options;
+  const minTier: Tier = opts.minTier ?? "free";
+
   const authHeader = req.headers.get("Authorization") ?? "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   if (!token) return json({ error: "Sign in required" }, 401);
@@ -59,5 +84,29 @@ export async function requireUser(req: Request, minTier: Tier = "free"): Promise
   if (enforced && RANK[tier] < RANK[minTier]) {
     return json({ error: "Upgrade required", required_tier: minTier, tier }, 403);
   }
+
+  // Daily AI cap: always on, independent of enforce_tiers. Runs before any request
+  // body is read, so an over-cap caller never reaches the paid AI call.
+  const cap = opts.fn ? AI_CAPS[opts.fn] : undefined;
+  if (cap && opts.fn) {
+    let limit = cap.fallback;
+    const { data: cfg } = await client
+      .from("app_config")
+      .select("ai_cap_transcribe, ai_cap_personalize, ai_cap_build_track")
+      .maybeSingle();
+    const configured = (cfg as Record<string, unknown> | null)?.[cap.column];
+    if (typeof configured === "number" && Number.isFinite(configured)) limit = configured;
+
+    const { data: allowed, error: capErr } = await client.rpc("bump_ai_usage", {
+      p_fn: opts.fn,
+      p_limit: limit,
+    });
+    if (capErr) {
+      console.error("ai usage check failed", capErr);
+      return json({ error: "Could not verify access" }, 500);
+    }
+    if (allowed !== true) return json({ error: "daily_limit" }, 429);
+  }
+
   return { user: userData.user, tier, enforced, client };
 }

@@ -6,7 +6,7 @@ const LABEL: Record<string, string> = { free: "free", tier1: "pro", tier2: "elit
 // Returns ONLY the caller's own entitlement. Any email in the body is ignored.
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  const caller = await requireUser(req, "free");
+  const caller = await requireUser(req, { minTier: "free", fn: "verify-tier" });
   if (caller instanceof Response) return caller;
   try {
     const { data, error } = await caller.client.rpc("get_my_entitlement").maybeSingle();

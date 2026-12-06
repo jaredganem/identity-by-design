@@ -3,7 +3,6 @@ import { Moon, User, Save } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTier } from "@/hooks/use-tier";
 import { SLEEP_MIX, saveMyMix, loadMyMix, hasMyMix, type FullMixSettings, type MixerSettings, type EnvironmentSettings } from "@/lib/environmentStorage";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import { useToast } from "@/hooks/use-toast";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import {
@@ -35,8 +34,8 @@ const MixPresetBar = ({
   onApplyPreset,
   onApplyFullMix,
 }: MixPresetBarProps) => {
-  const { tier } = useTier();
-  const isPro = PAYMENTS_DISABLED || tier === "tier1" || tier === "tier2";
+  const { tier, enforceTiers } = useTier();
+  const isPro = !enforceTiers || tier === "tier1" || tier === "tier2";
   const { toast } = useToast();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [activePreset, setActivePreset] = useState<"sleep" | "my-mix" | null>(() =>
@@ -150,8 +149,8 @@ const MixPresetBar = ({
 
 /** Separate tiny component for the "Save as My Mix" text link below sliders */
 export const SaveMyMixLink = ({ onSave }: { onSave: () => void }) => {
-  const { tier } = useTier();
-  const isPro = PAYMENTS_DISABLED || tier === "tier1" || tier === "tier2";
+  const { tier, enforceTiers } = useTier();
+  const isPro = !enforceTiers || tier === "tier1" || tier === "tier2";
   if (!isPro) return null;
 
   return (

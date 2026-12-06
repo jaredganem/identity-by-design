@@ -4,7 +4,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, Play, Square, Lock, Settings } 
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { AMBIENT_SOUNDSCAPES, HEALING_FREQUENCIES, buildDroneGraphLive, type Soundscape } from "@/lib/soundscapes";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import { useTier } from "@/hooks/use-tier";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import { loadEnvironment, saveEnvironment, type EnvironmentSettings } from "@/lib/environmentStorage";
@@ -18,9 +17,9 @@ const ELITE_ONLY_IDS = new Set(["963hz", "40hz", "7.83hz"]);
  * Free: tapping triggers upgrade prompt.
  */
 const SetYourEnvironment = () => {
-  const { tier } = useTier();
-  const isPro = PAYMENTS_DISABLED || tier === "tier1" || tier === "tier2";
-  const isElite = PAYMENTS_DISABLED || tier === "tier2";
+  const { tier, enforceTiers } = useTier();
+  const isPro = !enforceTiers || tier === "tier1" || tier === "tier2";
+  const isElite = !enforceTiers || tier === "tier2";
 
   const [isOpen, setIsOpen] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);

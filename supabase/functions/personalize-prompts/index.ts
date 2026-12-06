@@ -30,7 +30,7 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const caller = await requireUser(req, "tier2");
+  const caller = await requireUser(req, { minTier: "tier2", fn: "personalize-prompts" });
   if (caller instanceof Response) return caller;
 
   try {

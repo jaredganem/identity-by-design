@@ -14,6 +14,15 @@ import {
   renameCategory as renameCategoryLocal,
   type SavedAffirmation,
 } from "./affirmationLibrary";
+import { checkRecordingUpload, UPLOAD_REJECT_TEXT } from "./uploadGuard";
+import {
+  fetchEntitlement,
+  isFreeLimitError,
+  isOverFreeLimit,
+  isTierEnforced,
+  notifyFreeLimitReached,
+} from "./entitlements";
+import { toast } from "@/hooks/use-toast";
 
 /** Check if user is authenticated */
 async function getUser() {
@@ -22,11 +31,11 @@ async function getUser() {
 }
 
 /** Upload a blob to cloud storage under the user's folder */
-async function uploadBlob(userId: string, recordingId: string, blob: Blob): Promise<string> {
+async function uploadBlob(userId: string, recordingId: string, blob: Blob, contentType: string): Promise<string> {
   const ext = blob.type.includes("webm") ? "webm" : blob.type.includes("mp4") ? "mp4" : "wav";
   const path = `${userId}/${recordingId}.${ext}`;
   const { error } = await supabase.storage.from("recordings").upload(path, blob, {
-    contentType: blob.type,
+    contentType,
     upsert: true,
   });
   if (error) throw error;
@@ -50,8 +59,25 @@ export async function saveAffirmationSync(item: SavedAffirmation): Promise<void>
     const user = await getUser();
     if (!user) return;
 
-    const storagePath = await uploadBlob(user.id, item.id, item.blob);
-    await supabase.from("user_recordings").insert({
+    // Same limits as the storage bucket: audio only, 20 MB max.
+    const check = checkRecordingUpload(item.blob);
+    if (check.ok === false) {
+      toast({ variant: "destructive", title: UPLOAD_REJECT_TEXT[check.reason] });
+      return;
+    }
+
+    // Free recording limit. Only applies when the server flag enforce_tiers is on;
+    // the database and storage enforce it too, this just avoids a pointless upload.
+    if (isTierEnforced()) {
+      const ent = await fetchEntitlement();
+      if (isOverFreeLimit(ent)) {
+        notifyFreeLimitReached();
+        return;
+      }
+    }
+
+    const storagePath = await uploadBlob(user.id, item.id, item.blob, check.contentType);
+    const { error } = await supabase.from("user_recordings").insert({
       id: item.id,
       user_id: user.id,
       name: item.name,
@@ -59,7 +85,9 @@ export async function saveAffirmationSync(item: SavedAffirmation): Promise<void>
       category: item.category,
       storage_path: storagePath,
     } as any);
-  } catch {
+    if (error) throw error;
+  } catch (err) {
+    if (isFreeLimitError(err)) notifyFreeLimitReached();
     // Cloud sync failed silently — local copy is safe
     console.warn("[CloudSync] Failed to sync recording to cloud");
   }

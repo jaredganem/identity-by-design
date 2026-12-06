@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Play, Square, Lock } from "lucide-react";
 import { HEALING_FREQUENCIES, buildDroneGraphLive, type Soundscape } from "@/lib/soundscapes";
-import { PAYMENTS_DISABLED } from "@/lib/lemonsqueezy";
 import { useTier } from "@/hooks/use-tier";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import { loadEnvironment, saveEnvironment } from "@/lib/environmentStorage";
@@ -10,9 +9,9 @@ import { loadEnvironment, saveEnvironment } from "@/lib/environmentStorage";
 const ELITE_ONLY_IDS = new Set(["963hz", "40hz", "7.83hz"]);
 
 const HealingFrequencySelector = () => {
-  const { tier } = useTier();
-  const isPro = PAYMENTS_DISABLED || tier === "tier1" || tier === "tier2";
-  const isElite = PAYMENTS_DISABLED || tier === "tier2";
+  const { tier, enforceTiers } = useTier();
+  const isPro = !enforceTiers || tier === "tier1" || tier === "tier2";
+  const isElite = !enforceTiers || tier === "tier2";
 
   const [frequencyId, setFrequencyId] = useState(() => loadEnvironment(tier).frequencyId);
   const [showUpgrade, setShowUpgrade] = useState(false);
