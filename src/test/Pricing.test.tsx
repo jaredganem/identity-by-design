@@ -25,7 +25,7 @@ describe("/pricing", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((el) => el.textContent)).toEqual([
       "Free",
       "Monthly, $9.99/month",
-      "Yearly, $59.99/year",
+      "Annual, $59.99/year",
       "Founders, $149 one time",
     ]);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your new identity, in your own voice.");
@@ -42,7 +42,9 @@ describe("/pricing", () => {
     }
     expect(h.startCheckout).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Start free" })).toHaveAttribute("href", "/auth");
-    expect(screen.getByText("Paid plans open soon. Start free tonight.")).toBeInTheDocument();
+    expect(screen.getByText("Paid plans open soon. Start free tonight, and when you upgrade, your recordings come with you."),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("Yearly");
   });
 
   it("switch on: the three buttons start checkout for monthly, annual and founders", () => {

@@ -21,23 +21,30 @@ const CARDS: PlanCard[] = [
   {
     heading: "Monthly, $9.99/month",
     line: "The full nightly practice.",
-    bullets: ["Everything in Free", "Every paid feature in the app, unlocked", "Built for a nightly habit, one recording at a time"],
+    bullets: [
+      "Everything in Free",
+      "Save your recordings and sync them across your devices",
+      "Mix your voice with rain, ocean waves, forest, fireplace or brown noise",
+      "Sleep timer and repeat, so you can listen as you fall asleep",
+      "AI help to personalize your script and build your track",
+      "Identity Challenge streaks to keep you coming back",
+    ],
     renewal: "Renews monthly. Cancel anytime.",
     plan: "monthly",
     buyLabel: "Get Monthly",
   },
   {
-    heading: "Yearly, $59.99/year",
+    heading: "Annual, $59.99/year",
     line: "The same practice, half the price.",
     bullets: ["Everything in Monthly", "Works out to $5 a month, billed once a year"],
-    renewal: "Renews yearly. Cancel anytime.",
+    renewal: "Renews every year. Cancel anytime.",
     plan: "annual",
-    buyLabel: "Get Yearly",
+    buyLabel: "Get Annual",
   },
   {
     heading: "Founders, $149 one time",
     line: "Pay once, no renewals.",
-    bullets: ["Everything in Yearly", "Every feature we add to the paid plan"],
+    bullets: ["Everything in Annual", "Every feature we add to the paid plans"],
     plan: "founders",
     buyLabel: "Get Founders",
   },
@@ -52,7 +59,7 @@ const Pricing = () => (
         <Link to="/" className="text-sm text-primary hover:underline">← Back to App</Link>
         <h1 className="font-display text-3xl text-foreground">Your new identity, in your own voice.</h1>
         <p className="text-sm text-muted-foreground normal-case tracking-normal">
-          Record the man you're becoming. Listen as you fall asleep. Start free tonight.
+          Record the man you're becoming. Hear it every day. Start free tonight.
         </p>
       </div>
 
@@ -79,7 +86,7 @@ const Pricing = () => (
       </div>
 
       <p className="text-sm text-muted-foreground text-center normal-case tracking-normal">
-        Paid plans open soon. Start free tonight.
+        Paid plans open soon. Start free tonight, and when you upgrade, your recordings come with you.
       </p>
     </div>
   </div>
