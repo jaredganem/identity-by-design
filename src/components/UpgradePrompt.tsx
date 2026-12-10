@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lock, Zap, Crown, X, Sparkles, Tag } from "lucide-react";
 import { startCheckout } from "@/lib/checkout";
+import { CHECKOUT_ENABLED } from "@/lib/checkoutSwitch";
+import CheckoutButton from "@/components/CheckoutButton";
 import { useTier } from "@/hooks/use-tier";
 import { supabase } from "@/integrations/supabase/client";
 import LeadCaptureGate from "@/components/LeadCaptureGate";
@@ -159,6 +161,7 @@ const UpgradePrompt = ({ requiredTier, featureName, inline = false, onDismiss }:
   }, [requiredTier, featureName]);
 
   const handleUpgrade = () => {
+    if (!CHECKOUT_ENABLED) return;
     trackEvent("upgrade_clicked", { tier: requiredTier, feature: featureName });
     startCheckout(requiredTier);
   };
@@ -198,6 +201,7 @@ const UpgradePrompt = ({ requiredTier, featureName, inline = false, onDismiss }:
             ))}
           </ul>
 
+          {CHECKOUT_ENABLED ? (
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
@@ -206,6 +210,12 @@ const UpgradePrompt = ({ requiredTier, featureName, inline = false, onDismiss }:
           >
             Get {info.label} — {info.price} one time
           </motion.button>
+          ) : (
+            <CheckoutButton
+              plan={requiredTier}
+              className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-display font-bold text-sm uppercase tracking-[0.12em]"
+            />
+          )}
 
           {onDismiss && (
             <button

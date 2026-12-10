@@ -2,9 +2,11 @@
  * Checkout and billing entry points. The server (create-checkout / billing-portal)
  * creates the Stripe session for the signed-in user and returns its URL.
  * While the server flag enforce_tiers is off, startCheckout does nothing, exactly like before.
+ * While CHECKOUT_ENABLED (src/lib/checkoutSwitch.ts) is false, startCheckout returns at once with no network call.
  */
 import { supabase } from "@/integrations/supabase/client";
 import { isTierEnforced } from "@/lib/entitlements";
+import { CHECKOUT_ENABLED } from "@/lib/checkoutSwitch";
 import { toast } from "@/hooks/use-toast";
 
 export type CheckoutPlan = "monthly" | "annual" | "founders";
@@ -49,6 +51,7 @@ async function requestUrl(fn: string, body?: Record<string, unknown>): Promise<{
 }
 
 export async function startCheckout(planOrTier: CheckoutPlan | LegacyTier, plan?: CheckoutPlan): Promise<void> {
+  if (!CHECKOUT_ENABLED) return;
   if (!isTierEnforced()) return;
   const chosen: CheckoutPlan = plan ?? (PLANS.includes(planOrTier as CheckoutPlan)
     ? (planOrTier as CheckoutPlan)

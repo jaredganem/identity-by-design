@@ -11,3 +11,5 @@
 - Every new user-facing string is a short neutral placeholder and is listed in docs/strings-for-copy.md (file, component, string), because the copy team replaces them.
 - The recordings bucket limits (size, audio types) are set with the storage bucket tool, not a migration, so they must be re-applied on any other backend; src/lib/uploadGuard.ts mirrors them.
 - Backend tests live in supabase/tests: structure.sql (psql, read-only) and backend_tests.py (real JWTs, local backend only, restores app_config).
+- Checkout availability is CHECKOUT_ENABLED, kept as two copies that must match (src/lib/checkoutSwitch.ts and supabase/functions/_shared/checkoutSwitch.ts, no DB flag or secret): buy buttons render through src/components/CheckoutButton.tsx and create-checkout/handler.ts refuses with 503 checkout_disabled before requireUser or Stripe, so a direct call can never create a session while it is off.
+- Terms and Privacy are verbatim documents in src/content/*.md rendered by src/components/LegalDocument.tsx; never reword them or hide a [PLACEHOLDER], because the owner supplies the legal copy.

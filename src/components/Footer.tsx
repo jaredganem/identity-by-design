@@ -48,8 +48,10 @@ const Footer = () => {
         <p className="text-xs text-muted-foreground mt-2">
           © 2025 Self-Mastery for Men™
         </p>
-        <div className="flex items-center justify-center gap-3 mt-2">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2">
           <Link to="/guide" className="text-xs text-muted-foreground hover:text-primary transition-colors">How to Use</Link>
+          <span className="text-muted-foreground/30">|</span>
+          <Link to="/pricing" className="text-xs text-muted-foreground hover:text-primary transition-colors">Pricing</Link>
           <span className="text-muted-foreground/30">|</span>
           <Link to="/privacy" className="text-xs text-muted-foreground hover:text-primary transition-colors">Privacy Policy</Link>
           <span className="text-muted-foreground/30">|</span>

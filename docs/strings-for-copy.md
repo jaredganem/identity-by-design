@@ -65,3 +65,6 @@ All are short neutral placeholders for the copy team to replace.
 | src/lib/uploadGuard.ts | UPLOAD_REJECT_TEXT (toast) | File type not supported |
 | src/lib/uploadGuard.ts | UPLOAD_REJECT_TEXT (toast) | File is too large (max 20 MB) |
 | src/components/FreeLimitPrompt.tsx | FreeLimitPrompt (feature name passed to the existing upgrade prompt) | More recordings |
+| src/pages/Pricing.tsx | Pricing (Monthly button, shown only when the checkout switch is on) | Get Monthly |
+| src/pages/Pricing.tsx | Pricing (Yearly button, shown only when the checkout switch is on) | Get Yearly |
+| src/pages/Pricing.tsx | Pricing (Founders button, shown only when the checkout switch is on) | Get Founders |

@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Clock, Zap } from "lucide-react";
 import { useTier } from "@/hooks/use-tier";
-import { startCheckout } from "@/lib/checkout";
+import CheckoutButton from "@/components/CheckoutButton";
 
 const TrialBanner = () => {
   const { trialDaysRemaining, trialExpired, trialGracePeriod, tierLabel, tier, enforceTiers } = useTier();
@@ -25,12 +25,12 @@ const TrialBanner = () => {
             Your <span className="font-display text-destructive">{tierLabel}</span> trial has ended.
           </span>
         </div>
-        <button
-          onClick={() => startCheckout(upgradeTier)}
+        <CheckoutButton
+          plan={upgradeTier}
           className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-display font-bold uppercase tracking-wider hover:shadow-glow transition-shadow"
         >
           {!enforceTiers ? "Coming Soon" : "Upgrade Now"}
-        </button>
+        </CheckoutButton>
       </motion.div>
     );
   }
@@ -51,12 +51,12 @@ const TrialBanner = () => {
             <span className="text-foreground font-medium">{trialDaysRemaining} day{trialDaysRemaining !== 1 ? "s" : ""}</span>
           </span>
         </div>
-        <button
-          onClick={() => startCheckout(upgradeTier)}
+        <CheckoutButton
+          plan={upgradeTier}
           className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-display font-bold uppercase tracking-wider hover:shadow-glow transition-shadow"
         >
           {!enforceTiers ? "Coming Soon" : "Keep Access"}
-        </button>
+        </CheckoutButton>
       </motion.div>
     </AnimatePresence>
   );

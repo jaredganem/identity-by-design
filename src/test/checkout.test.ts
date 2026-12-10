@@ -4,6 +4,13 @@ const h = vi.hoisted(() => ({
   session: null as any,
   invoke: vi.fn(async (_name?: string, _opts?: any): Promise<any> => ({ data: { url: "https://checkout.stripe.test/c/pay" }, error: null })),
   toast: vi.fn(),
+  checkoutEnabled: true,
+}));
+
+vi.mock("@/lib/checkoutSwitch", () => ({
+  get CHECKOUT_ENABLED() {
+    return h.checkoutEnabled;
+  },
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -25,9 +32,22 @@ beforeEach(() => {
   h.toast.mockReset();
   go.mockClear();
   setTierEnforced(true);
+  h.checkoutEnabled = true;
 });
 
 describe("startCheckout", () => {
+  it("makes no network call while the checkout switch is off, even with enforce_tiers on", async () => {
+    h.checkoutEnabled = false;
+    setTierEnforced(true);
+    await startCheckout("monthly");
+    await startCheckout("annual");
+    await startCheckout("founders");
+    await startCheckout("tier2");
+    expect(h.invoke).not.toHaveBeenCalled();
+    expect(go).not.toHaveBeenCalled();
+    expect(h.toast).not.toHaveBeenCalled();
+  });
+
   it("does nothing while enforce_tiers is off", async () => {
     setTierEnforced(false);
     await startCheckout("monthly");
