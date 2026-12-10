@@ -1,23 +1,24 @@
 # Identity by Design: Privacy Policy
 
+
 **Effective date:** [EFFECTIVE DATE]
 **Website:** https://identitybydesign.app
 
 ## 1. Who we are
 
-Identity by Design ("the App") is operated by **Jared Ganem, sole proprietor, d/b/a [TRADE NAME]** ("we," "us," "our"). [INTERNAL: confirm exact legal name and entity type before publishing.] We are responsible for the personal information described in this policy.
+Identity by Design ("the App") is operated by **Jared Ganem, sole proprietor, d/b/a [TRADE NAME]** ("we," "us," "our"). We are responsible for the personal information described in this policy.
 
 Your voice is personal. We treat your recordings with care, and we explain below exactly where they go.
 
 ## 2. What we collect
 
-**Account information.** Your name, email address, and optional username. If you sign in with Google, we receive basic profile details such as your name and email from Google. [CONFIRM: Google sign-in is offered.]
+**Account information.** Your name and email address. You sign in with an email magic link or with your email and password.
 
 **Personalization details.** Goals or answers you enter so the App can personalize affirmation prompts for you.
 
 **Voice recordings and transcripts.** The audio you record in the App, and text transcripts of those recordings created for features such as clip naming.
 
-**Payment information.** Payments are handled by Stripe. Stripe collects your card details. **We never see or store your full card number.** We receive limited details from Stripe, such as your plan, payment status, and the last four digits or card brand.
+**Payment information.** Payments are handled by Stripe. Stripe collects your card details. **We never see or store your full card number.** We receive limited details from Stripe, such as your plan and payment status. Your card details stay with Stripe.
 
 **Usage information.** Page views, feature usage events, session identifiers, device type and browser information.
 
@@ -37,14 +38,17 @@ We use your information to:
 - keep the App secure and prevent misuse;
 - meet legal, tax and accounting requirements.
 
-**Product improvement.** We may analyze anonymized, aggregated transcript themes to improve prompts and the App. [CONFIRM: transcripts used this way are truly de-identified, with no user ID or email attached.]
+**Product improvement.** We may analyze stored transcripts in aggregate to find common themes and improve prompts and the App. These transcripts are not linked to your user account, but because they include goals and answers you typed, they may contain details you chose to share. Our admin-only trends tool sends stored transcripts to our AI provider for this kind of analysis.
 
 ## 4. Your voice recordings
 
 - Your recordings are stored in **private storage tied to your account**. They are not public.
 - We **do not sell** your recordings, and we **do not share them publicly**.
-- **AI processing.** When you use features like AI clip naming, your clip audio or its transcript is sent to third-party AI providers so they can process it for you. Personalization uses the details you enter. [CONFIRM: whether the personalization or track builder features also receive audio or transcripts.]
-- **No voice identification.** We do not use your recordings to identify you by your voice, and we do not create voiceprints or voice clones. [CONFIRM IN CODE before publishing.]
+- **AI processing.** All AI features run through the Lovable AI gateway, which passes requests to Google Gemini models.
+  - **AI clip naming:** sends the clip's audio so the AI can name it.
+  - **AI track builder and personalization:** send the goals and intake answers you enter, and clip names, not your audio.
+  - **Admin-only trends tool:** sends stored transcripts for analysis.
+- **No voice identification.** We do not use your recordings to identify you by your voice, and we do not create voiceprints or voice clones.
 - **No AI training.** Our AI providers are not allowed to use your recordings or transcripts to train their AI models. [CONFIRM: check the data-use terms of the Lovable AI gateway and the underlying model provider before publishing.]
 
 ## 5. Who we share it with
@@ -53,14 +57,16 @@ We do not sell your personal information.
 
 We share information only with service providers that help us run the App, and only as needed for their work:
 
-| Provider type | What they do | Named in our files |
+| Provider type | What they do | Provider |
 |---|---|---|
-| Payment processor | Processes payments and subscriptions | Stripe |
-| Hosting and database provider | Hosts the App, stores accounts, recordings and data | Supabase (backend; possibly through Lovable Cloud) [CONFIRM] |
-| App builder and AI gateway | Routes AI requests to AI models | Lovable (AI gateway) |
-| AI model provider | Transcription and personalization | Google (Gemini models, via the Lovable AI gateway) |
+| Payment processor | Processes payments and subscriptions. Card details stay with Stripe | Stripe |
+| Hosting, database and file storage | Hosts the App and stores accounts, recordings, transcripts and data | Lovable Cloud, which is built on Supabase [CONFIRM: Lovable Cloud vs a separate Supabase project] |
+| AI gateway | Passes AI requests from the App to AI models | Lovable (AI gateway) |
+| AI model provider | Clip naming from audio, track building, personalization and transcript trend analysis | Google (Gemini models, through the Lovable AI gateway) |
+| Fonts | Loads the App's fonts. Google receives technical details of the request, such as your IP address | Google Fonts |
+| Embedded video | If a page includes an embedded YouTube video, YouTube may receive technical details and set its own cookies | YouTube (Google) |
+| Analytics | Counts visits and page views | Our own first-party usage tracking. Lovable's built-in visitor analytics may also run [CONFIRM] |
 | Email provider | Sends sign-in and account emails | [EMAIL PROVIDER] |
-| Analytics | Usage analytics, if any third-party tool is added | [ANALYTICS PROVIDER, OR "NONE"] |
 
 We may also share information if the law requires it, to protect our rights or users' safety, or as part of a business transfer such as a merger or sale, in which case this policy will continue to apply.
 
@@ -68,7 +74,9 @@ We may also share information if the law requires it, to protect our rights or u
 
 - The App uses your browser's **local storage and IndexedDB** to keep you signed in, cache recordings for offline listening, and improve performance.
 - We use **first-party usage tracking** (page views and events) stored in our own database.
-- We **do not use third-party advertising cookies**. [CONFIRM: no third-party analytics or ad pixels have been added.]
+- The App loads its **fonts from Google Fonts**, so Google receives technical details of that request, such as your IP address.
+- Some pages may include **embedded YouTube videos**. When one plays, YouTube may set its own cookies under Google's policies.
+- We **do not use third-party advertising cookies or ad pixels**. Lovable's built-in visitor analytics may also run. [CONFIRM]
 - You can clear local storage and cookies in your browser settings. Doing so may sign you out or remove cached offline recordings.
 
 ## 7. How long we keep it

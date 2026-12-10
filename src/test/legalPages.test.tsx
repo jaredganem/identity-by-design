@@ -60,10 +60,25 @@ describe("legal pages", () => {
     const { container } = render(<MemoryRouter><Privacy /></MemoryRouter>);
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelectorAll("h2")).toHaveLength(14);
-    expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).toEqual(["Provider type", "What they do", "Named in our files"]);
-    expect(container.querySelectorAll("tbody tr")).toHaveLength(6);
+    expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).toEqual(["Provider type", "What they do", "Provider"]);
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(8);
     expect(container.querySelectorAll("ol li")).toHaveLength(2);
     expect(container.querySelector('a[href="https://identitybydesign.app"]')).not.toBeNull();
     expect(container.textContent).not.toContain("**");
+  });
+
+  it("renders the indented AI processing sub-list as nested list items with no dash text", () => {
+    const { container } = render(<MemoryRouter><Privacy /></MemoryRouter>);
+    const nested = Array.from(container.querySelectorAll("ul > li > ul > li"));
+    expect(nested.map((li) => squash(li.textContent ?? ""))).toEqual([
+      "AI clip naming: sends the clip's audio so the AI can name it.",
+      "AI track builder and personalization: send the goals and intake answers you enter, and clip names, not your audio.",
+      "Admin-only trends tool: sends stored transcripts for analysis.",
+    ]);
+    expect(nested[0].parentElement?.parentElement?.textContent).toContain("AI processing.");
+    expect(container.querySelectorAll("p ul, p li")).toHaveLength(0);
+    for (const el of Array.from(container.querySelectorAll("li, p"))) {
+      expect(el.textContent ?? "").not.toMatch(/(^|\s)- /);
+    }
   });
 });

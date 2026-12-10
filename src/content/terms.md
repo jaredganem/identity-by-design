@@ -1,11 +1,12 @@
 # Identity by Design: Terms of Service
 
+
 **Effective date:** [EFFECTIVE DATE]
 **Website:** https://identitybydesign.app
 
 ## 1. Who we are and agreeing to these terms
 
-Identity by Design ("the App") is operated by **Jared Ganem, sole proprietor, d/b/a [TRADE NAME]** ("we," "us," "our"). [INTERNAL: confirm exact legal name and entity type before publishing.]
+Identity by Design ("the App") is operated by **Jared Ganem, sole proprietor, d/b/a [TRADE NAME]** ("we," "us," "our").
 
 By creating an account, buying a plan, or using the App, you agree to these Terms and to our Privacy Policy. If you do not agree, please do not use the App.
 
@@ -13,7 +14,7 @@ By creating an account, buying a plan, or using the App, you agree to these Term
 
 Identity by Design helps you script, record and listen to personal affirmations in your own voice, often while falling asleep. You can mix your recordings with tones and soundscapes, save them to your library, and use AI features such as clip naming and personalization.
 
-The App is meant for personal growth. See Section 9 for what it is not.
+The App is meant for personal growth. See Section 10 for what it is not.
 
 ## 3. Eligibility
 
@@ -54,7 +55,7 @@ The App may also offer a free version with limits. Free features may change over
 
 ## 7. How to cancel
 
-- You can cancel anytime from the **Account** page in the App by choosing **Manage subscription**, which opens the **Stripe customer portal**. You can also email us at [SUPPORT EMAIL] and we will cancel for you.
+- You can cancel anytime from the **Account** page in the App by choosing **Manage billing**, which opens the **Stripe customer portal**. You can also email us at [SUPPORT EMAIL] and we will cancel for you.
 - **Cancellation takes effect at the end of your current paid period.** You keep paid access until then, and you will not be charged again.
 - The Founders plan is a one-time purchase, so there is nothing to cancel.
 
@@ -87,12 +88,12 @@ If you are struggling with your mental health or feel unsafe, please reach out t
 ## 11. Your recordings and content
 
 - **You own your recordings** and the content you create in the App.
-- You give us a **limited, non-exclusive license** to store, process, copy and play back your recordings and content **only as needed to run and provide the App to you**. This includes sending audio to our AI providers for transcription and personalization, as described in our Privacy Policy. This license ends when your recordings are deleted, except for backup copies that are removed on our normal backup schedule.
+- You give us a **limited, non-exclusive license** to store, process, copy and play back your recordings and content **only as needed to run and provide the App to you**. This includes sending clip audio, transcripts and the goals you enter to our AI providers for clip naming and personalization, as described in our Privacy Policy. This license ends when your recordings are deleted, except for backup copies that are removed on our normal backup schedule.
 - You are responsible for making sure you have the right to record and use any content you add, including music or words written by someone else.
 
 ## 12. Our intellectual property
 
-The App, including its design, code, branding, default affirmation prompts, the 417 Hz tone audio and the guided affirmation framework, belongs to Self-Mastery Enterprises or its licensors. [INTERNAL: the Feb 18 Terms name "Self-Mastery for Men™" as the owner. Confirm which entity owns the App's IP.] You may use the App for your own personal, non-commercial use. You may not copy, resell, or make derivative works from our proprietary content.
+The App, including its design, code, branding, default affirmation prompts, the 417 Hz tone audio and the guided affirmation framework, belongs to Jared Ganem, sole proprietor, d/b/a [TRADE NAME], or his licensors. You may use the App for your own personal, non-commercial use. You may not copy, resell, or make derivative works from our proprietary content.
 
 ## 13. Acceptable use
 
@@ -111,7 +112,7 @@ We may suspend or close accounts that break these rules.
 
 - You can delete your account at any time from the **Account** page in the App using **Delete account**, or by emailing [SUPPORT EMAIL].
 - We may suspend or end your access if you seriously or repeatedly break these Terms. If we end your paid access for a reason other than your breach, we will refund the unused part of your current paid period.
-- Before deleting your account, you can download or export any recordings you want to keep.
+- Before deleting your account, save any recordings you want to keep. Downloading recordings in the App may be a paid feature, depending on your plan. Whatever your plan, you can always ask us for a copy of your personal data by emailing [SUPPORT EMAIL].
 
 ## 15. Disclaimer of warranties
 

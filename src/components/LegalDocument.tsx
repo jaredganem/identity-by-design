@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 
 /**
  * Tiny renderer for the legal documents in src/content. Supports exactly:
- * "# " h1, "## " h2, paragraphs, "- " bullets, "1. " numbered items, a pipe table
+ * "# " h1, "## " h2, paragraphs, "- " bullets (indented ones nest), "1. " numbered items, a pipe table
  * with a header row, **bold**, and bare URLs as links. Text is shown as written.
  */
 const URL_RE = /(https?:\/\/[^\s<>()]*[^\s<>().,;:!?"'])/g;
@@ -38,10 +38,26 @@ function block(lines: string[], key: number): ReactNode {
   if (lines.length === 1 && first.startsWith("# ")) {
     return <h1 key={key} className="font-display text-3xl text-foreground">{inline(first.slice(2))}</h1>;
   }
-  if (lines.every((l) => l.startsWith("- "))) {
+  if (lines.every((l) => /^\s*- /.test(l))) {
+    // Items indented by two or more spaces nest under the item above them.
+    const items: { text: string; children: string[] }[] = [];
+    for (const l of lines) {
+      const text = l.replace(/^\s*- /, "");
+      if (/^\s{2,}/.test(l) && items.length > 0) items[items.length - 1].children.push(text);
+      else items.push({ text, children: [] });
+    }
     return (
       <ul key={key} className="list-disc pl-6 space-y-1">
-        {lines.map((l, i) => <li key={i}>{inline(l.slice(2))}</li>)}
+        {items.map((item, i) => (
+          <li key={i}>
+            {inline(item.text)}
+            {item.children.length > 0 && (
+              <ul className="list-disc pl-6 mt-1 space-y-1">
+                {item.children.map((c, j) => <li key={j}>{inline(c)}</li>)}
+              </ul>
+            )}
+          </li>
+        ))}
       </ul>
     );
   }
